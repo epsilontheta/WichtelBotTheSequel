@@ -1,8 +1,52 @@
-@tailwind base;
-@tailwind utilities;
-@tailwind components;
+@import "tailwindcss" source(none);
+@source "./templates";
+@source "./static/main.js";
 
-body{
+/* the tailwind v3 colors the site was designed with; v4 shifted its palette */
+@theme {
+	--color-blue-300: #93c5fd;
+	--color-blue-400: #60a5fa;
+	--color-blue-500: #3b82f6;
+	--color-blue-600: #2563eb;
+	--color-blue-700: #1d4ed8;
+	--color-blue-900: #1e3a8a;
+	--color-green-500: #22c55e;
+	--color-green-600: #16a34a;
+	--color-green-700: #15803d;
+	--color-red-300: #fca5a5;
+	--color-red-400: #f87171;
+	--color-sky-500: #0ea5e9;
+	--color-sky-600: #0284c7;
+	--color-sky-950: #082f49;
+	--color-gray-200: #e5e7eb;
+	--color-gray-400: #9ca3af;
+}
+
+/* keep the v3 defaults that v4 changed */
+@layer base {
+	*,
+	::after,
+	::before,
+	::backdrop,
+	::file-selector-button {
+		border-color: var(--color-gray-200, currentcolor);
+	}
+	input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+	textarea,
+	select {
+		background-color: #fff;
+	}
+	input::placeholder,
+	textarea::placeholder {
+		color: var(--color-gray-400);
+	}
+	button:not(:disabled),
+	[role="button"]:not(:disabled) {
+		cursor: pointer;
+	}
+}
+
+body {
 	scroll-behavior: smooth;
 }
 

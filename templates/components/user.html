@@ -22,16 +22,16 @@
 			<label class="font-bold mt-1" for="Notice">{{ .Snippets.field_notice }}</label>
 
 			<div class="w-full">
-				<textarea class="p-1 h-32 text-sm text-black w-full resize-none hidden edit-show rounded-sm" id="Notice"
+				<textarea class="p-1 h-32 text-sm text-black w-full resize-none hidden edit-show rounded-xs" id="Notice"
 					type="text" name="Notice" placeholder="{{.Snippets.field_notice_info}}">{{.User.Notice}}</textarea>
 				{{ if .User.Notice }}
 				<p onclick="setEditMode(event,'user-detail-edit', true)"
-					class="edit-hide h-32 text-sm bg-sky-600 w-full block p-1 rounded-sm overflow-scroll cursor-pointer">
+					class="edit-hide h-32 text-sm bg-sky-600 w-full block p-1 rounded-xs overflow-scroll cursor-pointer">
 					{{.User.Notice}}
 				</p>
 				{{ else }}
 				<p onclick="setEditMode(event,'user-detail-edit', true)"
-					class="edit-hide text-sm bg-sky-600 w-full block p-1 rounded-sm cursor-pointer">
+					class="edit-hide text-sm bg-sky-600 w-full block p-1 rounded-xs cursor-pointer">
 					<span class="italic opacity-75">{{.Snippets.field_notice_info}}</span>
 				</p>
 				{{ end }}
@@ -46,7 +46,7 @@
 				</div>
 				<div class="w-full flex-col">
 					<select id="ExcludeOptions" hx-get="/blacklist" hx-swap="innerHTML" hx-target="#ExcludeOptions"
-						hx-trigger="focus" class="p-1 h-8 text-black rounded-sm w-full resize-none hidden edit-show"
+						hx-trigger="focus" class="p-1 h-8 text-black rounded-xs w-full resize-none hidden edit-show"
 						type="text" name="ExcludeId" placeholder="Exclude">
 						{{ template "blacklistOptions" . }}
 					</select>
@@ -76,7 +76,7 @@
 			<p class="text-red-400 font-bold" id="update-error"></p>
 			<div class="">
 				<input
-					class="w-full bg-green-600 edit-show hidden hover:bg-green-700 text-white mt-2 font-bold py-2 px-4 rounded cursor-pointer"
+					class="w-full bg-green-600 edit-show hidden hover:bg-green-700 text-white mt-2 font-bold py-2 px-4 rounded-sm cursor-pointer"
 					type="submit" value="{{ .Snippets.button_save }}" />
 			</div>
 		</form>
