@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"lommix/wichtelbot/server/store"
 	"math/rand"
+	"path/filepath"
 	"testing"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -15,15 +16,11 @@ const TestPartySize = 100
 
 // love sqlite in tests. its so easy
 func OpenTestDb(t *testing.T) *sql.DB {
-	db, err := sql.Open("sqlite3", "wichtel_test.db")
+	db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "wichtel_test.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	err = store.SchemaDown(db)
-	if err != nil {
-		t.Fatal(err)
-	}
+	t.Cleanup(func() { db.Close() })
 
 	err = store.SchemaUp(db)
 	if err != nil {
