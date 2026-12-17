@@ -21,7 +21,9 @@ type Party struct {
 	Key       string
 	State     GameState
 	Blacklist bool
-	Users     *[]User
+	// members can see each other's names; the moderator always can
+	ShowMembers bool
+	Users       *[]User
 }
 
 type ExpirySettings struct {
@@ -67,6 +69,7 @@ func FindPartyByID(id int64, db *sql.DB) (Party, error) {
 		&party.State,
 		&party.Key,
 		&party.Blacklist,
+		&party.ShowMembers,
 	)
 
 	if err != nil {
@@ -96,6 +99,7 @@ func FindPartyByKey(key string, db *sql.DB) (Party, error) {
 		&party.State,
 		&party.Key,
 		&party.Blacklist,
+		&party.ShowMembers,
 	)
 
 	if err != nil {
@@ -153,7 +157,7 @@ func (party *Party) Delete(db *sql.DB) error {
 }
 
 func (party *Party) Update(db *sql.DB) error {
-	sql := `UPDATE parties SET state=?, blacklist=? WHERE id=?`
+	sql := `UPDATE parties SET state=?, blacklist=?, show_members=? WHERE id=?`
 	stm, err := db.Prepare(sql)
 	if err != nil {
 		return err
@@ -162,6 +166,7 @@ func (party *Party) Update(db *sql.DB) error {
 	_, err = stm.Exec(
 		&party.State,
 		&party.Blacklist,
+		&party.ShowMembers,
 		&party.Id,
 	)
 
@@ -294,6 +299,7 @@ func FindExpiredParties(expirySettings *ExpirySettings, db *sql.DB) ([]Party, er
 			&party.State,
 			&party.Key,
 			&party.Blacklist,
+			&party.ShowMembers,
 		)
 
 		if err != nil {

@@ -95,6 +95,10 @@
 		"de": "Hinterlasse deinem Gönner einen Hinweis oder eine Notiz! z.B. Allergien oder Wünsche.",
 		"en": "Give a hint to the person who will be assigned to you. For example your wishes or allergies."
 	},
+	"checkbox_show_members":{
+		"de": "Teilnehmer für alle sichtbar",
+		"en": "Show members to everyone"
+	},
 	"checkbox_exclude":{
 		"de": "Schwarze Liste erlauben",
 		"en": "Allow blacklist"

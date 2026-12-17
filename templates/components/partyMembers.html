@@ -1,0 +1,18 @@
+{{ define "partyMemberChips" }}
+	{{ $ownId := .User.Id }}
+	{{ range .User.Party.Users }}
+		<span class="text-sm px-2 py-1 rounded-md {{ if eq $ownId .Id }}bg-blue-400 font-bold{{ else }}bg-sky-600{{ end }}">{{ .Name }}</span>
+	{{ end }}
+{{ end }}
+
+{{ define "partyMembers" }}
+<div id="partyMembers" class="flex flex-row flex-wrap justify-center gap-1">
+	{{ template "partyMemberChips" . }}
+</div>
+{{ end }}
+
+{{/* response of /ping: party size for #partySize, member list swapped out of band */}}
+{{ define "ping" }}{{ len .User.Party.Users }}
+{{- if or .User.Role .User.Party.ShowMembers -}}
+<div id="partyMembers" hx-swap-oob="innerHTML">{{ template "partyMemberChips" . }}</div>
+{{- end }}{{ end }}

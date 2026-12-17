@@ -23,8 +23,8 @@ type User struct {
 	Notice    string
 	Role      UserRole
 
-	Party *Party
-	Partner     *User
+	Party   *Party
+	Partner *User
 }
 
 func FindUserById(db *sql.DB, id int64) (User, error) {
@@ -50,7 +50,6 @@ func FindUserById(db *sql.DB, id int64) (User, error) {
 	if err == nil {
 		user.Party = &session
 	}
-
 
 	return user, nil
 }
@@ -210,7 +209,7 @@ func FindUserWithPartyFast(db *sql.DB, userId int64) (User, error) {
 		return requestedUser, err
 	}
 
-	for result.Next(){
+	for result.Next() {
 		var u User
 		err := result.Scan(
 			&u.Id,
@@ -227,6 +226,7 @@ func FindUserWithPartyFast(db *sql.DB, userId int64) (User, error) {
 			&party.State,
 			&party.Key,
 			&party.Blacklist,
+			&party.ShowMembers,
 		)
 
 		if err != nil {

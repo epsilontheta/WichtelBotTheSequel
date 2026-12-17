@@ -1,7 +1,6 @@
 package server
 
 import (
-	"fmt"
 	"lommix/wichtelbot/server/components"
 	"lommix/wichtelbot/server/store"
 	"net/http"
@@ -139,7 +138,8 @@ func (app *AppState) PingParty(writer http.ResponseWriter, request *http.Request
 	}
 
 	type userState struct {
-		Blacklist bool
+		Blacklist   bool
+		ShowMembers bool
 	}
 
 	var formData userState
@@ -149,12 +149,18 @@ func (app *AppState) PingParty(writer http.ResponseWriter, request *http.Request
 		return
 	}
 
-	if user.Party.State == store.Played || user.Party.Blacklist != formData.Blacklist {
+	if user.Party.State == store.Played ||
+		user.Party.Blacklist != formData.Blacklist ||
+		user.Party.ShowMembers != formData.ShowMembers {
 		writer.Header().Add("HX-Refresh", "true")
 	}
 
-	writer.Header().Add("Content-Type", "text/plain")
-	fmt.Fprintf(writer, "%d", len(*user.Party.Users))
+	writer.Header().Add("Content-Type", "text/html; charset=utf-8")
+	err = app.Templates.Render(writer, "ping", components.TemplateContext{User: user})
+	if err != nil {
+		http.Error(writer, "unknown template", http.StatusBadRequest)
+		return
+	}
 }
 
 // ----------------------------------
@@ -222,5 +228,36 @@ func (app *AppState) RollDice(writer http.ResponseWriter, request *http.Request)
 	}
 
 	store.AddGamePlayed(app.Db)
+	writer.Header().Add("HX-Refresh", "true")
+}
+
+// ----------------------------------
+// Show or hide the member list for members
+func (app *AppState) ShowMembers(writer http.ResponseWriter, request *http.Request) {
+	if request.Method != http.MethodPost {
+		http.Error(writer, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	user, err := app.CurrentUserFromSession(request)
+	if err != nil || user.Role != store.Moderator {
+		http.Error(writer, "not authorized", http.StatusUnauthorized)
+		return
+	}
+
+	type formData struct {
+		ShowMembers bool
+	}
+	var form formData
+	if err := components.FromFormData(request, &form); err != nil {
+		http.Error(writer, "invalid data", http.StatusBadRequest)
+		return
+	}
+
+	user.Party.ShowMembers = form.ShowMembers
+	if err := user.Party.Update(app.Db); err != nil {
+		http.Error(writer, "something went wrong", http.StatusBadRequest)
+		return
+	}
 	writer.Header().Add("HX-Refresh", "true")
 }

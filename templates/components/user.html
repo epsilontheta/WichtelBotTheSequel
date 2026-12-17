@@ -91,5 +91,6 @@
 <form id="partypoller" hx-get="/ping" hx-ext="response-targets" hx-trigger="every 5s" hx-target="#partySize"
 	hx-swap="innerHTML">
 		<input type="hidden" name="Blacklist" value="{{ .User.Party.Blacklist }}">
+		<input type="hidden" name="ShowMembers" value="{{ .User.Party.ShowMembers }}">
 </form>
 {{end}}

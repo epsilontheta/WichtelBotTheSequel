@@ -47,8 +47,8 @@ func (app *AppState) RegisterHandler() {
 	http.HandleFunc("/roll", app.RollDice)
 	http.HandleFunc("/ping", app.PingParty)
 	http.HandleFunc("/blacklist", app.Blacklist)
+	http.HandleFunc("/members", app.ShowMembers)
 }
-
 
 // Game and Session Garbage Collector
 func (app *AppState) CleanupRoutine() {
