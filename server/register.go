@@ -19,6 +19,7 @@ type RegisterForm struct {
 
 func (app *AppState) Register(writer http.ResponseWriter, request *http.Request) {
 	var formData RegisterForm
+	lang := components.LangFromRequest(request)
 	err := components.FromFormData(request, &formData)
 	if err != nil {
 		http.Error(writer, "Invalid post", http.StatusUnauthorized)
@@ -26,7 +27,7 @@ func (app *AppState) Register(writer http.ResponseWriter, request *http.Request)
 	}
 
 	if formData.Password != formData.Retry {
-		msq, _ := app.Snippets.Get("error_retry", components.German)
+		msq, _ := app.Snippets.Get("error_retry", lang)
 		http.Error(writer, msq, http.StatusUnauthorized)
 		return
 	}
@@ -56,7 +57,7 @@ func (app *AppState) Register(writer http.ResponseWriter, request *http.Request)
 	} else {
 		party, err = store.FindPartyByKey(roomKey, app.Db)
 		role = store.DefaultUser
-		msq, _ := app.Snippets.Get("error_party_expired", components.German)
+		msq, _ := app.Snippets.Get("error_party_expired", lang)
 		if err != nil {
 			http.Error(writer, msq, http.StatusConflict)
 			return
@@ -67,17 +68,16 @@ func (app *AppState) Register(writer http.ResponseWriter, request *http.Request)
 		}
 		for _, u := range *party.Users {
 			if u.Name == formData.Username {
-				msq, _ := app.Snippets.Get("error_name_taken", components.German)
+				msq, _ := app.Snippets.Get("error_name_taken", lang)
 				http.Error(writer, msq, http.StatusConflict)
 				return
 			}
 		}
 	}
 
-
 	hash, err := components.HashPassword(formData.Password)
 	if errors.Is(err, bcrypt.ErrPasswordTooLong) {
-		msq, _ := app.Snippets.Get("error_password_too_long", components.LangFromRequest(request))
+		msq, _ := app.Snippets.Get("error_password_too_long", lang)
 		http.Error(writer, msq, http.StatusUnauthorized)
 		return
 	}
@@ -94,10 +94,20 @@ func (app *AppState) Register(writer http.ResponseWriter, request *http.Request)
 		"",
 		role,
 	)
+	if err != nil {
+		fmt.Println(err.Error())
+		http.Error(writer, "Server busy", http.StatusBadRequest)
+		return
+	}
 
 	store.AddUserRegistered(app.Db)
 
 	session, err := app.Sessions.CreateSession(user.Id)
+	if err != nil {
+		fmt.Println(err.Error())
+		http.Error(writer, "Server busy", http.StatusBadRequest)
+		return
+	}
 	cookie := session.IntoCookie(app.Settings.SecureCookies)
 	http.SetCookie(writer, &cookie)
 	writer.Header().Add("HX-Redirect", "/profile")
