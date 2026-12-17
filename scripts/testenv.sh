@@ -16,7 +16,7 @@ BIN="$ENV_DIR/wichtelbot"
 PID_FILE="$ENV_DIR/server.pid"
 LOG_FILE="$ENV_DIR/server.log"
 DB_FILE="$ENV_DIR/db/wichtel.db"
-PARTY_FILE="$ENV_DIR/party.txt"
+LINK_FILE="$ENV_DIR/link.txt"
 
 # `wichtelbot dev` always listens on :3000
 PORT=3000
@@ -71,25 +71,24 @@ register() {
 
 seed() {
 	is_running || { echo "not running" >&2; exit 1; }
-	local cookie key
+	local cookie link key
 	cookie="$(register "$MODERATOR")"
-	key="$(curl -fs -H "Cookie: user=$cookie" "$URL/profile" |
-		sed -n 's|.*href="/join/\([A-Za-z0-9]*\)".*|\1|p' | head -n1)"
+	# the first party link the app shows its members
+	link="$(curl -fsL -H "Cookie: user=$cookie" "$URL/profile" |
+		sed -n 's#.*href="\(/\(join\|party\)/[A-Za-z0-9]*\)".*#\1#p' | head -n1)"
+	key="${link##*/}"
 	[[ -n "$key" ]] || { echo "seeding failed: no party key" >&2; exit 1; }
 	for name in "${MEMBERS[@]}"; do
 		register "$name" "$key" >/dev/null
 	done
-	echo "$key" >"$PARTY_FILE"
+	echo "$link" >"$LINK_FILE"
 	echo "seeded party $key: $MODERATOR (moderator), ${MEMBERS[*]}"
 }
 
 info() {
 	echo "running at $URL (pid $(cat "$PID_FILE"))"
-	if [[ -f "$PARTY_FILE" ]]; then
-		local key
-		key="$(cat "$PARTY_FILE")"
-		echo "login:    $URL/login/$key"
-		echo "join:     $URL/join/$key"
+	if [[ -f "$LINK_FILE" ]]; then
+		echo "link:     $URL$(cat "$LINK_FILE")"
 		echo "users:    $MODERATOR (moderator), ${MEMBERS[*]}"
 		echo "password: $PASSWORD"
 	fi
@@ -109,7 +108,7 @@ start() {
 	local fresh=false
 	if [[ ! -f "$DB_FILE" ]]; then
 		(cd "$ENV_DIR" && "$BIN" init)
-		rm -f "$PARTY_FILE"
+		rm -f "$LINK_FILE"
 		fresh=true
 	fi
 	rm -f "$PID_FILE"
@@ -150,7 +149,7 @@ case "${1:-}" in
 start) start ;;
 stop) stop ;;
 restart) stop && start ;;
-reset) stop && rm -f "$DB_FILE" "$PARTY_FILE" && start ;;
+reset) stop && rm -f "$DB_FILE" "$LINK_FILE" && start ;;
 status) if is_running; then info; else echo "not running"; fi ;;
 seed) seed ;;
 logs) tail -f "$LOG_FILE" ;;

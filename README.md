@@ -30,11 +30,11 @@ This also means there is no safe net. Forget your password and your user is gone
 (the real `db/` is not touched) and seeds a fake party. Needs `go` and `curl`.
 
 ```sh
-scripts/testenv.sh start    # build current checkout, start, print login link and fake users
+scripts/testenv.sh start    # build current checkout, start, print party link and fake users
 scripts/testenv.sh stop
 scripts/testenv.sh restart  # rebuild after Go changes, keeps the database
 scripts/testenv.sh reset    # wipe the database and start over with a fresh party
-scripts/testenv.sh status   # login link and users again
+scripts/testenv.sh status   # party link and users again
 scripts/testenv.sh seed     # add another party
 scripts/testenv.sh logs
 ```
