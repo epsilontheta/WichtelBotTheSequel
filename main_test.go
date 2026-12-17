@@ -1,4 +1,5 @@
 package main_test
+
 // some integration tests to make my life easier
 import (
 	"database/sql"
@@ -9,10 +10,11 @@ import (
 
 	_ "github.com/mattn/go-sqlite3"
 )
+
 const TestPartySize = 100
 
 // love sqlite in tests. its so easy
-func OpenTestDb(t *testing.T) *sql.DB{
+func OpenTestDb(t *testing.T) *sql.DB {
 	db, err := sql.Open("sqlite3", "wichtel_test.db")
 	if err != nil {
 		t.Fatal(err)
@@ -34,7 +36,7 @@ func OpenTestDb(t *testing.T) *sql.DB{
 // simple test to make sure everybody has a partner
 func TestPlay(t *testing.T) {
 	db := OpenTestDb(t)
-	party,err := store.CreateParty(db)
+	party, err := store.CreateParty(db)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +44,7 @@ func TestPlay(t *testing.T) {
 		_, err = store.CreateUser(
 			db,
 			party.Id,
-			fmt.Sprint("test_name_",i),
+			fmt.Sprint("test_name_", i),
 			"test",
 			"test_notice",
 			store.DefaultUser,
@@ -51,7 +53,6 @@ func TestPlay(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-
 
 	err = party.RollPartners(db)
 	if err != nil {
@@ -79,7 +80,6 @@ func TestPlay(t *testing.T) {
 		unique[u.PartnerId] = true
 	}
 
-
 	if len(unique) != TestPartySize {
 		t.Fatal("not all users have partners")
 	}
@@ -89,7 +89,7 @@ func TestPlay(t *testing.T) {
 // simple test to make sure everybody still has a partner when using the blacklist
 func TestBlacklistPlay(t *testing.T) {
 	db := OpenTestDb(t)
-	party,err := store.CreateParty(db)
+	party, err := store.CreateParty(db)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestBlacklistPlay(t *testing.T) {
 		_, err = store.CreateUser(
 			db,
 			party.Id,
-			fmt.Sprint("test_name_",i),
+			fmt.Sprint("test_name_", i),
 			"test",
 			"test_notice",
 			store.DefaultUser,
@@ -152,7 +152,7 @@ func TestBlacklistPlay(t *testing.T) {
 // test if the blacklist fails correctly if impossible party
 func TestBlacklistFail(t *testing.T) {
 	db := OpenTestDb(t)
-	party,err := store.CreateParty(db)
+	party, err := store.CreateParty(db)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestBlacklistFail(t *testing.T) {
 		_, err = store.CreateUser(
 			db,
 			party.Id,
-			fmt.Sprint("test_name_",i),
+			fmt.Sprint("test_name_", i),
 			"test",
 			"test_notice",
 			store.DefaultUser,
@@ -192,9 +192,9 @@ func TestBlacklistFail(t *testing.T) {
 }
 
 // testing single sql query page load
-func TestFastQuery(t *testing.T){
+func TestFastQuery(t *testing.T) {
 	db := OpenTestDb(t)
-	party,err := store.CreateParty(db)
+	party, err := store.CreateParty(db)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +202,7 @@ func TestFastQuery(t *testing.T){
 		_, err = store.CreateUser(
 			db,
 			party.Id,
-			fmt.Sprint("test_name_",i),
+			fmt.Sprint("test_name_", i),
 			"test",
 			"test_notice",
 			store.DefaultUser,
@@ -238,7 +238,7 @@ func TestFastQuery(t *testing.T){
 		t.Fatal("no partner")
 	}
 
-	if user.Partner.Id != user.PartnerId{
+	if user.Partner.Id != user.PartnerId {
 		t.Fatal("partner id does not match partner")
 	}
 }

@@ -27,7 +27,7 @@ func (snippets *Snippets) Load() error {
 }
 
 // get a single snippet
-func (snippets *Snippets) Get(name string, lang Language) (string,error) {
+func (snippets *Snippets) Get(name string, lang Language) (string, error) {
 	if snippets.data == nil {
 		err := snippets.Load()
 		if err != nil {
@@ -43,7 +43,7 @@ func (snippets *Snippets) GetList(lang Language) *map[string]string {
 	return &list
 }
 
-func LoadSnippetsFromDisk(path string) (*map[Language]map[string]string, error ) {
+func LoadSnippetsFromDisk(path string) (*map[Language]map[string]string, error) {
 	out := make(map[Language]map[string]string)
 	in := make(map[string]map[string]string)
 
@@ -57,18 +57,17 @@ func LoadSnippetsFromDisk(path string) (*map[Language]map[string]string, error )
 		return &out, err
 	}
 
-	for key, snip := range(in){
-		for	lang, value := range(snip){
+	for key, snip := range in {
+		for lang, value := range snip {
 			if out[Language(lang)] == nil {
 				out[Language(lang)] = make(map[string]string)
 			}
-			out[Language(lang)][key]= value
+			out[Language(lang)][key] = value
 		}
 	}
 
 	return &out, nil
 }
-
 
 // Duration formats d in days, or in hours when it is not a whole number of days.
 func (snippets *Snippets) Duration(d time.Duration, lang Language) string {
