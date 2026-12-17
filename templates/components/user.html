@@ -8,18 +8,18 @@
 	</div>
 	<div class="w-full flex flex-col justify-between">
 
-		<h1 class="font-bold text-xl mt-4"> {{ .Snippets.profile_welcome }}, {{ .User.Name }} </h1>
-		<p class="text-sm">{{ .Snippets.profile_wait_info }}</p>
-
 		<form id="user-detail-edit" hx-put="/user" hx-swap="innerHTML" hx-target="#user-detail"
 			hx-ext="response-targets" hx-target-403="#update-error" class="flex flex-col w-full">
-			<div class="flex flex-row justify-between">
-				<label class="font-bold" for="Notice">{{ .Snippets.field_notice }}</label>
+			<div class="flex flex-row justify-between items-center mt-4">
+				<h1 class="font-bold text-xl"> {{ .Snippets.profile_welcome }}, {{ .User.Name }} </h1>
 				<button onclick="setEditMode(event,'user-detail-edit', true)" class="edit-hide"><img
 						src="/static/images/edit.svg" /></button>
 				<button onclick="setEditMode(event,'user-detail-edit', false)" class="edit-show hidden"><img
 						src="/static/images/close.svg" /></button>
 			</div>
+			<p class="text-sm">{{ .Snippets.profile_wait_info }}</p>
+
+			<label class="font-bold mt-1" for="Notice">{{ .Snippets.field_notice }}</label>
 
 			<div class="w-full">
 				<textarea class="p-1 h-32 text-sm text-black w-full resize-none hidden edit-show rounded-sm" id="Notice"
@@ -35,7 +35,7 @@
 
 			{{ if eq .User.Party.Blacklist true }}
 				<div class="w-full flex justify-between flex-row mt-1">
-					<label class="font-bold" for="Exclude">{{ .Snippets.field_exclude }}</label>
+					<label class="font-bold" for="ExcludeOptions">{{ .Snippets.field_exclude }}</label>
 					<div class="px-1">
 						{{ template "info" .Snippets.field_exclude_info }}
 					</div>
