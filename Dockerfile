@@ -10,7 +10,7 @@ RUN go mod download && go mod verify
 COPY . .
 RUN SKIP_TESTS=1 OUT=/out/wichtelbot bash scripts/build.sh
 
-FROM alpine:3.20
+FROM alpine:3.25
 
 WORKDIR /usr/src/wichtelbot
 COPY --from=build /out/wichtelbot /usr/local/bin/wichtelbot
