@@ -27,42 +27,12 @@ type User struct {
 	Partner *User
 }
 
-func FindUsersByPartyId(db *sql.DB, id int64) ([]User, error) {
-	var users []User
-	sql := `SELECT * FROM users WHERE party_id=?`
-	result, err := db.Query(sql, id)
-	if err != nil {
-		return users, err
-	}
-	for result.Next() {
-		var user User
-		err = result.Scan(
-			&user.Id,
-			&user.PartyId,
-			&user.Created,
-			&user.Name,
-			&user.Password,
-			&user.PartnerId,
-			&user.ExcludeId,
-			&user.Notice,
-			&user.Role,
-		)
-		if err != nil {
-			return users, err
-		}
-		users = append(users, user)
-	}
+// userColumns matches the order of User.fields
+const userColumns = `users.id, users.party_id, users.created, users.name, users.password,
+	users.partner_id, users.exclude_id, users.notice, users.role`
 
-	return users, nil
-}
-
-func FindUserByNameAndRoomKey(db *sql.DB, name string, roomKey string) (User, error) {
-	var user User
-	query := `SELECT users.* FROM users
-			  INNER JOIN parties ON users.party_id = parties.id
-			  WHERE users.name = ? AND parties.key = ?;`
-	row := db.QueryRow(query, name, roomKey)
-	err := row.Scan(
+func (user *User) fields() []any {
+	return []any{
 		&user.Id,
 		&user.PartyId,
 		&user.Created,
@@ -72,11 +42,35 @@ func FindUserByNameAndRoomKey(db *sql.DB, name string, roomKey string) (User, er
 		&user.ExcludeId,
 		&user.Notice,
 		&user.Role,
-	)
-	if err != nil {
-		return user, err
 	}
-	return user, nil
+}
+
+func FindUsersByPartyId(db *sql.DB, id int64) ([]User, error) {
+	var users []User
+	result, err := db.Query(`SELECT `+userColumns+` FROM users WHERE party_id=?`, id)
+	if err != nil {
+		return users, err
+	}
+	defer result.Close()
+
+	for result.Next() {
+		var user User
+		if err = result.Scan(user.fields()...); err != nil {
+			return users, err
+		}
+		users = append(users, user)
+	}
+
+	return users, result.Err()
+}
+
+func FindUserByNameAndRoomKey(db *sql.DB, name string, roomKey string) (User, error) {
+	var user User
+	query := `SELECT ` + userColumns + ` FROM users
+			  INNER JOIN parties ON users.party_id = parties.id
+			  WHERE users.name = ? AND parties.key = ?;`
+	err := db.QueryRow(query, name, roomKey).Scan(user.fields()...)
+	return user, err
 }
 
 func CreateUser(
@@ -172,43 +166,29 @@ func FindUserWithPartyFast(db *sql.DB, userId int64) (User, error) {
 	var members []User
 	var party Party
 	userMap := make(map[int64]User)
-	sql := `SELECT *
+	query := `SELECT ` + userColumns + `, ` + partyColumns + `
 			FROM users
 			JOIN parties ON users.party_id = parties.id
 			WHERE party_id = (SELECT party_id FROM users WHERE id = ?)`
 
-	result, err := db.Query(sql, userId)
+	result, err := db.Query(query, userId)
 	if err != nil {
 		return requestedUser, err
 	}
+	defer result.Close()
 
 	for result.Next() {
 		var u User
-		err := result.Scan(
-			&u.Id,
-			&u.PartyId,
-			&u.Created,
-			&u.Name,
-			&u.Password,
-			&u.PartnerId,
-			&u.ExcludeId,
-			&u.Notice,
-			&u.Role,
-			&party.Id,
-			&party.Created,
-			&party.State,
-			&party.Key,
-			&party.Blacklist,
-			&party.ShowMembers,
-		)
-
-		if err != nil {
+		if err := result.Scan(append(u.fields(), party.fields()...)...); err != nil {
 			return u, err
 		}
 
 		u.Party = &party
 		members = append(members, u)
 		userMap[u.Id] = u
+	}
+	if err := result.Err(); err != nil {
+		return requestedUser, err
 	}
 
 	party.Users = &members

@@ -15,22 +15,19 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("Please provide a command.")
-		return
+		fail("Please provide a command: 'init' 'dev' 'prod'")
 	}
 	command := os.Args[1]
 
 	db, err := sql.Open("sqlite3", "db/wichtel.db")
 	if err != nil {
-		fmt.Println("Failed to open DB Connection: ", err)
-		return
+		fail("Failed to open DB Connection: ", err)
 	}
 
 	// existing databases get new tables and columns without a manual `init`
 	if command == "dev" || command == "prod" {
 		if err := store.SchemaUp(db); err != nil {
-			fmt.Println("Failed to update schema: ", err)
-			return
+			fail("Failed to update schema: ", err)
 		}
 	}
 
@@ -39,80 +36,24 @@ func main() {
 	// database commands
 	// -------------------------------------
 	case "init":
-		store.SchemaUp(db)
+		if err := store.SchemaUp(db); err != nil {
+			fail("Failed to create schema: ", err)
+		}
 	// -------------------------------------
 	// start dev server
 	// -------------------------------------
 	case "dev":
-		tmpl := &components.Templates{}
-		err = tmpl.Load()
-		if err != nil {
-			fmt.Println("Failed to load Templates: ", err)
-			return
-		}
+		app := newApp(db, server.Debug)
 
-		snippets := &components.Snippets{}
-		err = snippets.Load()
-		if err != nil {
-			fmt.Println("Failed to load Snippets: ", err)
-			return
-		}
-
-		components.LoadEnv()
-		settings, err := components.LoadSettingsFromEnv()
-		if err != nil {
-			fmt.Println("Failed to load settings: ", err)
-		}
-
-		app := server.AppState{
-			Db:        db,
-			Templates: tmpl,
-			Mode:      server.Debug,
-			Snippets:  snippets,
-			Settings:  settings,
-			Sessions:  &components.CookieJar{Db: db},
-		}
-		println("starting cleaner")
-		go app.CleanupRoutine()
-
-		println("starting listeneing on 3000")
+		println("starting listening on 3000")
 		app.RegisterHandler()
 		http.ListenAndServe(":3000", nil)
 	// -------------------------------------
 	// start production server
 	// -------------------------------------
 	case "prod":
-		tmpl := &components.Templates{}
-		err = tmpl.Load()
-		if err != nil {
-			fmt.Println("Failed to load Templates: ", err)
-			return
-		}
-
-		snippets := &components.Snippets{}
-		err = snippets.Load()
-		if err != nil {
-			fmt.Println("Failed to load Snippets: ", err)
-			return
-		}
-
-		components.LoadEnv()
-		settings, err := components.LoadSettingsFromEnv()
-		if err != nil {
-			fmt.Println("Failed to load settings: ", err)
-		}
-
-		app := server.AppState{
-			Db:        db,
-			Templates: tmpl,
-			Snippets:  snippets,
-			Sessions:  &components.CookieJar{Db: db},
-			Settings:  settings,
-			Mode:      server.Prod,
-		}
-
-		println("starting cleaner")
-		go app.CleanupRoutine()
+		app := newApp(db, server.Prod)
+		settings := app.Settings
 
 		if settings.Https != nil {
 			println("starting http redirect")
@@ -135,6 +76,44 @@ func main() {
 			}
 		}
 	default:
-		fmt.Println("Invalid command\nOptions are\n'init' 'dev' 'prod' ")
+		fail("Invalid command\nOptions are\n'init' 'dev' 'prod' ")
 	}
+}
+
+// newApp loads templates, snippets and settings and starts the cleanup routine.
+func newApp(db *sql.DB, mode server.RunState) *server.AppState {
+	tmpl := &components.Templates{}
+	if err := tmpl.Load(); err != nil {
+		fail("Failed to load Templates: ", err)
+	}
+
+	snippets := &components.Snippets{}
+	if err := snippets.Load(); err != nil {
+		fail("Failed to load Snippets: ", err)
+	}
+
+	components.LoadEnv()
+	settings, err := components.LoadSettingsFromEnv()
+	if err != nil {
+		fail("Failed to load settings: ", err)
+	}
+
+	app := &server.AppState{
+		Db:        db,
+		Templates: tmpl,
+		Mode:      mode,
+		Snippets:  snippets,
+		Settings:  settings,
+		Sessions:  &components.CookieJar{Db: db},
+	}
+
+	println("starting cleaner")
+	go app.CleanupRoutine()
+
+	return app
+}
+
+func fail(msg ...any) {
+	fmt.Fprintln(os.Stderr, msg...)
+	os.Exit(1)
 }

@@ -26,6 +26,21 @@ type Party struct {
 	Users       *[]User
 }
 
+// partyColumns matches the order of Party.fields
+const partyColumns = `parties.id, parties.created, parties.state, parties.key, parties.blacklist,
+	parties.show_members`
+
+func (party *Party) fields() []any {
+	return []any{
+		&party.Id,
+		&party.Created,
+		&party.State,
+		&party.Key,
+		&party.Blacklist,
+		&party.ShowMembers,
+	}
+}
+
 type ExpirySettings struct {
 	CreatedTimeoutDuration time.Duration
 	JoiningTimeoutDuration time.Duration
@@ -56,29 +71,14 @@ func (e *ExpirySettings) DeletedAt(party Party) time.Time {
 
 func FindPartyByKey(key string, db *sql.DB) (Party, error) {
 	var party Party
-	sql := `SELECT * FROM parties WHERE key=?`
-	stmt, err := db.Prepare(sql)
+	err := db.QueryRow(`SELECT `+partyColumns+` FROM parties WHERE key=?`, key).Scan(party.fields()...)
 	if err != nil {
 		return party, err
 	}
 
-	row := stmt.QueryRow(key)
-	err = row.Scan(
-		&party.Id,
-		&party.Created,
-		&party.State,
-		&party.Key,
-		&party.Blacklist,
-		&party.ShowMembers,
-	)
-
-	if err != nil {
-		return party, err
-	}
-
-	user, err := FindUsersByPartyId(db, party.Id)
+	users, err := FindUsersByPartyId(db, party.Id)
 	if err == nil {
-		party.Users = &user
+		party.Users = &users
 	}
 
 	return party, nil
@@ -232,8 +232,8 @@ func assignPartners(users []User, blacklist bool) ([]int64, error) {
 func FindExpiredParties(expirySettings *ExpirySettings, db *sql.DB) ([]Party, error) {
 	var parties []Party
 
-	sql := `
-		SELECT *
+	query := `
+		SELECT ` + partyColumns + `
 		FROM parties
 		WHERE (state = 0 AND created < ?)
 		OR (state = 1 AND created < ?)
@@ -241,35 +241,25 @@ func FindExpiredParties(expirySettings *ExpirySettings, db *sql.DB) ([]Party, er
 
 	now := time.Now()
 	result, err := db.Query(
-		sql,
+		query,
 		now.Add(-expirySettings.CreatedTimeoutDuration).Unix(),
 		now.Add(-expirySettings.JoiningTimeoutDuration).Unix(),
 		now.Add(-expirySettings.PlayedTimeoutDuration).Unix(),
 	)
-
 	if err != nil {
 		return parties, err
 	}
+	defer result.Close()
 
 	for result.Next() {
 		var party Party
-		err = result.Scan(
-			&party.Id,
-			&party.Created,
-			&party.State,
-			&party.Key,
-			&party.Blacklist,
-			&party.ShowMembers,
-		)
-
-		if err != nil {
+		if err = result.Scan(party.fields()...); err != nil {
 			return parties, err
 		}
-
 		parties = append(parties, party)
 	}
 
-	return parties, nil
+	return parties, result.Err()
 }
 
 // on errors it reports true, so the caller retries

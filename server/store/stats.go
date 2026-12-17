@@ -57,7 +57,6 @@ func FindOrCreateStats(db *sql.DB) (Stats, error) {
 	)
 
 	if err != nil {
-		println(err.Error())
 		result, err := db.Exec(`INSERT INTO stats (created, games_played, user_registered) VALUES(?,0,0)`, stats.created.Unix())
 		if err != nil {
 			return stats, err
