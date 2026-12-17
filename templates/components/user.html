@@ -48,19 +48,13 @@
 					<select id="ExcludeOptions" hx-get="/blacklist" hx-swap="innerHTML" hx-target="#ExcludeOptions"
 						hx-trigger="focus" class="p-1 h-8 text-black rounded-sm w-full resize-none hidden edit-show"
 						type="text" name="ExcludeId" placeholder="Exclude">
-						<option value="0">-</option>
-						{{ $ownId := .User.Id}}
-						{{ $exlude := .User.ExcludeId}}
-						{{ range .User.Party.Users}}
-							{{ if ne $ownId .Id}}
-								<option value="{{.Id}}" {{if eq $exlude .Id}}selected{{end}}>{{.Name}}</option>
-							{{ end }}
-						{{ end }}
+						{{ template "blacklistOptions" . }}
 					</select>
 
+					{{ $exclude := .User.ExcludeId }}
 					{{ $excludeName := "" }}
 					{{ range .User.Party.Users}}
-						{{ if eq $exlude .Id}}
+						{{ if eq $exclude .Id}}
 							{{ $excludeName = .Name }}
 						{{ end }}
 					{{ end }}

@@ -9,9 +9,7 @@
 				<span>{{.User.Party.Key}}</span>
 			</div>
 			<div class="w-fit flex flex-row justify-end">
-				<span
-					hx-on="htmx:beforeSwap: checkBlacklist(event)"
-					id="partySize" class="font-bold">{{ len .User.Party.Users}}</span>
+				<span id="partySize" class="font-bold">{{ len .User.Party.Users}}</span>
 				<img class="-mt-1 h-7" src="/static/images/group.svg"/>
 			</div>
 		</div>
