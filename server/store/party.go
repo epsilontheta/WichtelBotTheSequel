@@ -160,33 +160,76 @@ func (party *Party) RollPartners(db *sql.DB) error {
 		return errors.New("Not enough players in party")
 	}
 
-	availablePartners := make([]User, len(users))
-	copy(availablePartners, users)
+	partners, err := assignPartners(users, party.Blacklist)
+	if err != nil {
+		return err
+	}
 
-	for _, user := range users {
-		var indexList []int
-		for i, u := range availablePartners {
-			if party.Blacklist && user.ExcludeId == u.Id {
-				continue
-			}
-			if user.Id != u.Id {
-				indexList = append(indexList, i)
-			}
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	for i, user := range users {
+		if _, err := tx.Exec(`UPDATE users SET partner_id=? WHERE id=?`, partners[i], user.Id); err != nil {
+			return err
 		}
-
-		if len(indexList) == 0 {
-			return errors.New("No potential partners found, did you all blacklist the same person?")
-		}
-
-		partnerIndex := indexList[rand.Intn(len(indexList))]
-		user.PartnerId = availablePartners[partnerIndex].Id
-		user.Update(db)
-
-		availablePartners = append(availablePartners[:partnerIndex], availablePartners[partnerIndex+1:]...)
+	}
+	if _, err := tx.Exec(`UPDATE parties SET state=? WHERE id=?`, Played, party.Id); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return err
 	}
 
 	party.State = Played
-	return party.Update(db)
+	return nil
+}
+
+// assignPartners returns the partner id for each user, so that everyone gives
+// to exactly one other user and receives from exactly one. It is a bipartite
+// matching in random order, so it finds an assignment whenever one exists.
+func assignPartners(users []User, blacklist bool) ([]int64, error) {
+	n := len(users)
+	allowed := func(giver, receiver int) bool {
+		if giver == receiver {
+			return false
+		}
+		return !blacklist || users[giver].ExcludeId != users[receiver].Id
+	}
+
+	giverOf := make([]int, n)
+	for i := range giverOf {
+		giverOf[i] = -1
+	}
+
+	var match func(giver int, visited []bool) bool
+	match = func(giver int, visited []bool) bool {
+		for _, receiver := range rand.Perm(n) {
+			if visited[receiver] || !allowed(giver, receiver) {
+				continue
+			}
+			visited[receiver] = true
+			if giverOf[receiver] == -1 || match(giverOf[receiver], visited) {
+				giverOf[receiver] = giver
+				return true
+			}
+		}
+		return false
+	}
+
+	for _, giver := range rand.Perm(n) {
+		if !match(giver, make([]bool, n)) {
+			return nil, errors.New("No potential partners found, did you all blacklist the same person?")
+		}
+	}
+
+	partners := make([]int64, n)
+	for receiver, giver := range giverOf {
+		partners[giver] = users[receiver].Id
+	}
+	return partners, nil
 }
 
 func filter(slice []interface{}, fn func(interface{}) bool) []interface{} {
