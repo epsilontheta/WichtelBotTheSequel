@@ -241,17 +241,11 @@ func FindExpiredParties(expirySettings *ExpirySettings, db *sql.DB) ([]Party, er
 	return parties, nil
 }
 
+// on errors it reports true, so the caller retries
 func partyKeyExists(db *sql.DB, key string) bool {
-	sql := `SELECT * FROM parties WHERE key=?`
-	stmt, err := db.Prepare(sql)
-	if err != nil {
-		return true
-	}
-	_, err = stmt.Query(key)
-	if err != nil {
-		return true
-	}
-	return false
+	var exists bool
+	err := db.QueryRow(`SELECT EXISTS(SELECT 1 FROM parties WHERE key=?)`, key).Scan(&exists)
+	return err != nil || exists
 }
 
 func createRandomUniqueKey(db *sql.DB) (string, error) {
