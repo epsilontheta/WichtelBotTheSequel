@@ -110,5 +110,5 @@ func (app *AppState) Register(writer http.ResponseWriter, request *http.Request)
 	}
 	cookie := session.IntoCookie(app.Settings.SecureCookies)
 	http.SetCookie(writer, &cookie)
-	writer.Header().Add("HX-Redirect", "/profile")
+	writer.Header().Add("HX-Redirect", "/party/"+party.Key)
 }

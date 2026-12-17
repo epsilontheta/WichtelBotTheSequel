@@ -37,22 +37,6 @@ function setVisibilty(event, id, state) {
 }
 
 /**
- * saves key to local storage
- * @param {string} key
- */
-function saveRoomKey(key) {
-	localStorage.setItem("room", key);
-}
-
-/**
- * saves key to local storage
- * @return {string} key
- */
-function loadRoomKey() {
-	return localStorage.getItem("room") || "";
-}
-
-/**
  * toggles element visibility
  * @param {Event} event
  * @param {string} element_id
@@ -86,45 +70,3 @@ function saveToClipboard(event, element) {
 	element.appendChild(clipElement);
 	clipElement.select();
 }
-
-/**
- * reads roomkey from current url
- * @return {string} RoomKey
- */
-function getRoomKeyFromUrl() {
-	const url = new URL(window.location.href);
-
-	if (url.toString().includes("/join/")) {
-		return url.pathname.split("/join/").pop();
-	}
-
-	if (url.toString().includes("/login/")) {
-		return url.pathname.split("/login/").pop();
-	}
-
-	return "";
-}
-
-document.addEventListener("DOMContentLoaded", function () {
-	const roomNode = document.getElementById("RoomContainer");
-	if (roomNode) {
-		saveRoomKey(roomNode.dataset.key);
-	}
-
-	const roomKeyInput = document.getElementById("RoomKey");
-	if (!roomKeyInput) {
-		return;
-	}
-
-	roomKeyInput.value = loadRoomKey();
-	urlKey = getRoomKeyFromUrl();
-	if (urlKey) {
-		roomKeyInput.value = urlKey;
-	}
-
-	if (roomKeyInput.value != "") {
-		roomKeyInput.type = "hidden";
-	}
-});
-
-

@@ -48,7 +48,7 @@ func Login(app *AppState, writer http.ResponseWriter, request *http.Request) {
 	cookie := session.IntoCookie(app.Settings.SecureCookies)
 	http.SetCookie(writer, &cookie)
 
-	writer.Header().Add("HX-Redirect", "/profile")
+	writer.Header().Add("HX-Redirect", "/party/"+form.RoomKey)
 	writer.Write([]byte("ok"))
 }
 
@@ -76,10 +76,10 @@ func (app *AppState) Logout(writer http.ResponseWriter, request *http.Request) {
 
 	// the session can outlive its user and party
 	if user.Party == nil {
-		writer.Header().Add("HX-Redirect", "/login")
+		writer.Header().Add("HX-Redirect", "/party/")
 		return
 	}
-	writer.Header().Add("HX-Redirect", "/login/"+user.Party.Key)
+	writer.Header().Add("HX-Redirect", "/party/"+user.Party.Key)
 }
 
 // ----------------------------------

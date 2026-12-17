@@ -22,6 +22,10 @@ type TemplateContext struct {
 	// when parties are deleted, from the expiry settings
 	ExpiresAfter string
 	ExpiresOn    string
+
+	// state of the party in the join or login link
+	PartyNotFound bool
+	PartyPlayed   bool
 }
 
 func (ctx *TemplateContext) IsLoggedIn() bool {

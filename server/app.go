@@ -30,10 +30,14 @@ type AppState struct {
 
 func (app *AppState) RegisterHandler() {
 	// pages
-	http.HandleFunc("/profile", app.Profile)
 	http.HandleFunc("/", app.Create)
-	http.HandleFunc("/login/", app.Login)
+	http.HandleFunc("/party/", app.Party)
+
+	// old links
+	http.HandleFunc("/profile", app.Profile)
 	http.HandleFunc("/join/", app.Join)
+	http.HandleFunc("/login/", app.Login)
+	http.HandleFunc("/login", app.Login)
 
 	// static
 	fs := http.FileServer(http.Dir("static"))

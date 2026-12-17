@@ -27,6 +27,10 @@
 		"de": "Bereits in dieser Gruppe registriert?",
 		"en": "Already registered in group?"
 	},
+	"join_instead_link": {
+		"de": "Noch nicht in der Gruppe? Hier beitreten",
+		"en": "Not in the group yet? Join here"
+	},
 	"button_join": {
 		"de": "Beitreten",
 		"en": "Join"
@@ -38,10 +42,6 @@
 	"button_edit": {
 		"de": "Bearbeiten",
 		"en": "Edit"
-	},
-	"button_login_link": {
-		"de": "Wie man sich einloggt",
-		"en": "How to Login again"
 	},
 	"button_logout": {
 		"de": "Abmelden",
@@ -127,9 +127,9 @@
 		"de": "Wenn dein Gruppe bereit ist, kannst du als Moderator die Zuweisung starten.",
 		"en": "If your group is ready, you can assign members."
 	},
-	"profile_invite" : {
-		"de": "Einlade Link",
-		"en": "Invite Link"
+	"profile_party_link" : {
+		"de": "Gruppen-Link",
+		"en": "Group link"
 	},
 	"profile_wait_info" : {
 		"de": "Bitte warte, bis die Gruppe bereit ist! In der Zwischenzeit kannst du dein Profil bearbeiten.",
@@ -194,5 +194,17 @@
 	"error_credentials":{
 		"de": "Deine Zugangsdaten sind falsch!",
 		"en": "Your password is wrong!"
+	},
+	"join_party_not_found":{
+		"de": "Diese Gruppe gibt es nicht oder sie ist abgelaufen.",
+		"en": "This group does not exist or has expired."
+	},
+	"join_party_played":{
+		"de": "In dieser Gruppe wurde schon gewürfelt. Du kannst nicht mehr beitreten.",
+		"en": "The dice have already been rolled in this group. You can no longer join."
+	},
+	"join_other_party":{
+		"de": "Du bist als %s in einer anderen Gruppe angemeldet. Wenn du hier beitrittst, wechselst du in diese Gruppe.",
+		"en": "You are logged in as %s in another group. Joining here switches you to this group."
 	}
 }

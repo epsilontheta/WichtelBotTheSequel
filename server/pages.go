@@ -3,6 +3,7 @@ package server
 import (
 	// "fmt"
 	"lommix/wichtelbot/server/components"
+	"lommix/wichtelbot/server/store"
 	"net/http"
 	"strings"
 )
@@ -29,7 +30,7 @@ func (app *AppState) Create(writer http.ResponseWriter, request *http.Request) {
 	writer.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate") // HTTP 1.1.
 
 	if context.IsLoggedIn() {
-		http.Redirect(writer, request, "/profile", http.StatusMovedPermanently)
+		http.Redirect(writer, request, "/party/", http.StatusSeeOther)
 		return
 	}
 
@@ -41,56 +42,63 @@ func (app *AppState) Create(writer http.ResponseWriter, request *http.Request) {
 }
 
 // ----------------------------------
-// join page
-func (app *AppState) Join(writer http.ResponseWriter, request *http.Request) {
+// party page: the room for its members, join and login for everyone else
+func (app *AppState) Party(writer http.ResponseWriter, request *http.Request) {
+	if request.Method != http.MethodGet {
+		http.Error(writer, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	if app.Mode == Debug {
 		app.Templates.Load()
 		app.Snippets.Load()
 	}
 
 	lang := components.LangFromRequest(request)
-	var err error
 	context := components.TemplateContext{}
 	context.Snippets = app.Snippets.GetList(lang)
-	context.RoomKey = strings.TrimPrefix(request.URL.Path, "/join/")
+	context.User, _ = app.CurrentUserFromSession(request)
+	context.RoomKey = strings.TrimPrefix(request.URL.Path, "/party/")
 
-	err = app.Templates.Render(writer, "join.html", context)
+	writer.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate") // HTTP 1.1.
+
+	page := "party.html"
+	if context.RoomKey == "" {
+		if context.IsLoggedIn() && context.User.Party != nil {
+			http.Redirect(writer, request, "/party/"+context.User.Party.Key, http.StatusSeeOther)
+			return
+		}
+	} else {
+		party, err := store.FindPartyByKey(context.RoomKey, app.Db)
+		switch {
+		case err != nil:
+			context.PartyNotFound = true
+		case context.IsLoggedIn() && context.User.PartyId == party.Id:
+			page = "profile.html"
+		case party.State == store.Played:
+			context.PartyPlayed = true
+		}
+	}
+
+	app.setExpiry(&context, lang)
+	err := app.Templates.Render(writer, page, context)
 	if err != nil {
 		http.Error(writer, "Not found", http.StatusNotFound)
 	}
-
-	writer.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate") // HTTP 1.1.
 }
 
 // ----------------------------------
-// login page
+// old join and login links lead to the party page
+func (app *AppState) Join(writer http.ResponseWriter, request *http.Request) {
+	key := strings.TrimPrefix(request.URL.Path, "/join/")
+	http.Redirect(writer, request, "/party/"+key, http.StatusMovedPermanently)
+}
+
 func (app *AppState) Login(writer http.ResponseWriter, request *http.Request) {
 	switch request.Method {
 	case http.MethodGet:
-
-		if app.Mode == Debug {
-			app.Templates.Load()
-			app.Snippets.Load()
-		}
-
-		writer.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate") // HTTP 1.1.
-
-		lang := components.LangFromRequest(request)
-		var err error
-		context := components.TemplateContext{}
-		context.Snippets = app.Snippets.GetList(lang)
-		context.User, _ = app.CurrentUserFromSession(request)
-
-		if context.IsLoggedIn() {
-			http.Redirect(writer, request, "/profile", http.StatusMovedPermanently)
-			return
-		}
-
-		err = app.Templates.Render(writer, "login.html", context)
-		if err != nil {
-			http.Error(writer, "Not found", http.StatusNotFound)
-		}
-
+		key := strings.TrimPrefix(strings.TrimPrefix(request.URL.Path, "/login"), "/")
+		http.Redirect(writer, request, "/party/"+key, http.StatusMovedPermanently)
 	case http.MethodPost:
 		Login(app, writer, request)
 	default:
@@ -99,31 +107,9 @@ func (app *AppState) Login(writer http.ResponseWriter, request *http.Request) {
 }
 
 // ----------------------------------
-// profile page
+// profile page, kept for old links
 func (app *AppState) Profile(writer http.ResponseWriter, request *http.Request) {
-	if app.Mode == Debug {
-		app.Templates.Load()
-	}
-
-	lang := components.LangFromRequest(request)
-	var err error
-	context := components.TemplateContext{}
-	context.Snippets = app.Snippets.GetList(lang)
-	context.User, _ = app.CurrentUserFromSession(request)
-
-	writer.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate") // HTTP 1.1.
-
-	if !context.IsLoggedIn() {
-		http.Redirect(writer, request, "/login", http.StatusMovedPermanently)
-		return
-	}
-
-	app.setExpiry(&context, lang)
-	err = app.Templates.Render(writer, "profile.html", context)
-	if err != nil {
-		http.Error(writer, "Not found", http.StatusNotFound)
-	}
-
+	http.Redirect(writer, request, "/party/", http.StatusSeeOther)
 }
 
 // setExpiry tells the templates when parties are deleted, as configured.
