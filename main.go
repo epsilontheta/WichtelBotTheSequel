@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"lommix/wichtelbot/server"
+	"lommix/wichtelbot/server/admin"
 	"lommix/wichtelbot/server/components"
 	"lommix/wichtelbot/server/store"
 	"net/http"
@@ -15,16 +16,17 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fail("Please provide a command: 'init' 'dev' 'prod'")
+		fail("Please provide a command: 'init' 'dev' 'prod' 'admin'")
 	}
 	command := os.Args[1]
 
-	db, err := sql.Open("sqlite3", "db/wichtel.db")
+	const dbPath = "db/wichtel.db"
+	db, err := sql.Open("sqlite3", dbPath)
 	if err != nil {
 		fail("Failed to open DB Connection: ", err)
 	}
 
-	// existing databases get new tables and columns without a manual `init`
+	// existing databases get new columns without a manual `init`
 	if command == "dev" || command == "prod" {
 		if err := store.SchemaUp(db); err != nil {
 			fail("Failed to update schema: ", err)
@@ -38,6 +40,19 @@ func main() {
 	case "init":
 		if err := store.SchemaUp(db); err != nil {
 			fail("Failed to create schema: ", err)
+		}
+	// -------------------------------------
+	// admin cli, see `wichtelbot admin help`
+	// -------------------------------------
+	case "admin":
+		components.LoadEnv()
+		settings, err := components.LoadSettingsFromEnv()
+		if err != nil {
+			fail("Failed to load settings: ", err)
+		}
+		env := &admin.Env{Db: db, DbPath: dbPath, Settings: settings, Out: os.Stdout}
+		if err := admin.Run(env, os.Args[2:]); err != nil {
+			fail("error:", err)
 		}
 	// -------------------------------------
 	// start dev server
@@ -76,7 +91,7 @@ func main() {
 			}
 		}
 	default:
-		fail("Invalid command\nOptions are\n'init' 'dev' 'prod' ")
+		fail("Invalid command\nOptions are\n'init' 'dev' 'prod' 'admin' ")
 	}
 }
 

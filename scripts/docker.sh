@@ -5,7 +5,7 @@
 #   DATA_DIR/.env   settings, created from .env.dist if missing
 #   DATA_DIR/db/    sqlite database
 #
-# Usage: scripts/docker.sh {build|start|stop|restart|logs|status|save|load FILE}
+# Usage: scripts/docker.sh {build|start|stop|restart|logs|status|admin ...|save|load FILE}
 #
 # Env: CONTAINER_ENGINE  docker or podman (default: whichever is installed)
 #      DATA_DIR          see above
@@ -102,6 +102,11 @@ stop) stop ;;
 restart) stop; start ;;
 logs) "$ENGINE" logs -f "$NAME" ;;
 status) "$ENGINE" ps -a --filter "name=^$NAME\$" ;;
+admin)
+	# admin cli inside the running container, e.g. scripts/docker.sh admin party:list
+	shift
+	"$ENGINE" exec "$NAME" wichtelbot admin "$@"
+	;;
 save)
 	# image tarball for servers without registry access: scripts/docker.sh load FILE
 	mkdir -p "$ROOT/dist"
@@ -113,13 +118,14 @@ load)
 	"$ENGINE" load -i "${2:?usage: $0 load FILE}"
 	;;
 *)
-	echo "usage: $0 {build|start|stop|restart|logs|status|save|load FILE}" >&2
+	echo "usage: $0 {build|start|stop|restart|logs|status|admin ...|save|load FILE}" >&2
 	echo "  build    build the image from the current checkout" >&2
 	echo "  start    init the database and run the container (builds if needed)" >&2
 	echo "  stop     stop and remove the container (data stays in DATA_DIR)" >&2
 	echo "  restart  stop + start, e.g. after build" >&2
 	echo "  logs     follow container logs" >&2
 	echo "  status   show the container" >&2
+	echo "  admin    admin cli in the container, try: admin help" >&2
 	echo "  save     export the image to dist/ for transfer" >&2
 	echo "  load F   import an exported image" >&2
 	exit 1

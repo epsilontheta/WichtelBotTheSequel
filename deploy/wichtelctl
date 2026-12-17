@@ -1,0 +1,17 @@
+#!/bin/sh
+# Admin CLI for a systemd install of wichtelbot.
+# Installed to /usr/local/bin by install.sh.  Try: wichtelctl help
+#
+# Always runs as the service user, so files it creates in db/ (journals,
+# backups) stay readable and writable for the service.
+
+set -e
+cd /opt/wichtelbot
+
+if [ "$(id -un)" = wichtelbot ]; then
+	exec ./wichtelbot admin "$@"
+elif [ "$(id -u)" -eq 0 ]; then
+	exec runuser -u wichtelbot -- ./wichtelbot admin "$@"
+else
+	exec sudo -u wichtelbot ./wichtelbot admin "$@"
+fi

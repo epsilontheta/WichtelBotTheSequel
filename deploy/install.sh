@@ -9,6 +9,7 @@
 # db/wichtel.db.bak before the service restarts on the new version.
 # On first install .env is created from .env.dist and the service is not
 # started: edit /opt/wichtelbot/.env, then `systemctl start wichtelbot`.
+# Admin CLI afterwards: `wichtelctl help`.
 
 set -euo pipefail
 
@@ -22,7 +23,7 @@ if [[ $EUID -ne 0 ]]; then
 	exit 1
 fi
 
-for f in wichtelbot templates static snippets.json .env.dist wichtelbot.service; do
+for f in wichtelbot templates static snippets.json .env.dist wichtelbot.service wichtelctl; do
 	[[ -e "$SRC/$f" ]] || { echo "missing $f, run from the unpacked package" >&2; exit 1; }
 done
 
@@ -59,15 +60,16 @@ if $first_install; then
 	install -m 0640 -o root -g "$SERVICE_USER" "$SRC/.env.dist" "$PREFIX/.env"
 fi
 
+install -m 0755 "$SRC/wichtelctl" /usr/local/bin/wichtelctl
 install -m 0644 "$SRC/wichtelbot.service" "$UNIT_DIR/wichtelbot.service"
 systemctl daemon-reload
 systemctl enable wichtelbot >/dev/null
 
 if $first_install; then
 	echo
-	echo "first install: edit $PREFIX/.env (ports, SECURE_COOKIES behind a TLS proxy),"
+	echo "first install: edit $PREFIX/.env (ports, https),"
 	echo "then start with: systemctl start wichtelbot"
 else
 	systemctl restart wichtelbot
-	echo "restarted, status: systemctl status wichtelbot / journalctl -u wichtelbot -f"
+	echo "restarted, status: wichtelctl status / journalctl -u wichtelbot -f"
 fi
