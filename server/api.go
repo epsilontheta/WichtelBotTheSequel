@@ -171,6 +171,11 @@ func (app *AppState) Blacklist(writer http.ResponseWriter, request *http.Request
 			return
 		}
 	case http.MethodPost:
+		if context.User.Role != store.Moderator {
+			http.Error(writer, "not authorized", http.StatusUnauthorized)
+			return
+		}
+
 		type rollPostData struct {
 			Blacklist bool
 		}
