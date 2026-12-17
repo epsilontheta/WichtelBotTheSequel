@@ -6,4 +6,5 @@ uberwichtelbot
 *.crt
 *.key
 wichtelbot
+.testenv/
 dist/

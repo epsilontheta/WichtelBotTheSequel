@@ -25,6 +25,22 @@ Frontend with HTMX and Tailwind. Backend in go using only the standard libraries
 There are no emails, no tracking and no ads. Members simply register with any imaginary name and a password. 3 Days later it gets deleted.
 This also means there is no safe net. Forget your password and your user is gone.
 
+## Local test environment
+`scripts/testenv.sh` runs the dev server on http://localhost:3000 from `.testenv/` with its own throwaway database
+(the real `db/` is not touched) and seeds a fake party. Needs `go` and `curl`.
+
+```sh
+scripts/testenv.sh start    # build current checkout, start, print login link and fake users
+scripts/testenv.sh stop
+scripts/testenv.sh restart  # rebuild after Go changes, keeps the database
+scripts/testenv.sh reset    # wipe the database and start over with a fresh party
+scripts/testenv.sh status   # login link and users again
+scripts/testenv.sh seed     # add another party
+scripts/testenv.sh logs
+```
+
+All fake users have the password `test`. Templates are symlinked, so template changes only need a browser reload.
+
 ## Deploy
 All settings live in `.env`, see `.env.dist`. Behind a reverse proxy that terminates TLS, keep `USE_HTTPS=false`
 and set `SECURE_COOKIES=true`.
