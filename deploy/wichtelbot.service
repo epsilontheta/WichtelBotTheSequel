@@ -1,0 +1,47 @@
+[Unit]
+Description=Wichtelbot (secret santa web app)
+Documentation=https://github.com/Lommix/WichtelBotTheSequel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=wichtelbot
+Group=wichtelbot
+# the app reads .env, db/, templates/, static/ and snippets.json relative to its cwd
+WorkingDirectory=/opt/wichtelbot
+# creates missing tables, safe to run on every start
+ExecStartPre=/opt/wichtelbot/wichtelbot init
+ExecStart=/opt/wichtelbot/wichtelbot prod
+Restart=on-failure
+RestartSec=5
+
+# Needed only when binding ports below 1024 directly (e.g. 80/443 without a proxy):
+#AmbientCapabilities=CAP_NET_BIND_SERVICE
+#CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+# hardening: everything read-only except the database directory
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/wichtelbot/db
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

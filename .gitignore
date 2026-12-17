@@ -6,3 +6,4 @@ uberwichtelbot
 *.crt
 *.key
 wichtelbot
+dist/
