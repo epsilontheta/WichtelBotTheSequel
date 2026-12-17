@@ -17,8 +17,6 @@ const (
 	Prod
 )
 
-const SnippetPath string = "snippets.json"
-
 type AppState struct {
 	Db        *sql.DB
 	Templates *components.Templates

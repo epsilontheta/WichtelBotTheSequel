@@ -54,36 +54,6 @@ func (e *ExpirySettings) DeletedAt(party Party) time.Time {
 	return time.Unix(party.Created, 0).Add(e.Timeout(party.State))
 }
 
-func FindPartyByID(id int64, db *sql.DB) (Party, error) {
-	var party Party
-	sql := `SELECT * FROM parties WHERE id=?`
-	stmt, err := db.Prepare(sql)
-	if err != nil {
-		return party, err
-	}
-
-	row := stmt.QueryRow(id)
-	err = row.Scan(
-		&party.Id,
-		&party.Created,
-		&party.State,
-		&party.Key,
-		&party.Blacklist,
-		&party.ShowMembers,
-	)
-
-	if err != nil {
-		return party, err
-	}
-
-	users, err := FindUsersByPartyId(db, party.Id)
-	if err == nil {
-		party.Users = &users
-	}
-
-	return party, nil
-}
-
 func FindPartyByKey(key string, db *sql.DB) (Party, error) {
 	var party Party
 	sql := `SELECT * FROM parties WHERE key=?`
@@ -257,16 +227,6 @@ func assignPartners(users []User, blacklist bool) ([]int64, error) {
 		partners[giver] = users[receiver].Id
 	}
 	return partners, nil
-}
-
-func filter(slice []interface{}, fn func(interface{}) bool) []interface{} {
-	var out []any
-	for _, item := range slice {
-		if fn(item) {
-			out = append(out, item)
-		}
-	}
-	return out
 }
 
 func FindExpiredParties(expirySettings *ExpirySettings, db *sql.DB) ([]Party, error) {

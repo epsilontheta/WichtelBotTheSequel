@@ -26,20 +26,6 @@ function setEditMode(event, parentId, visible) {
  * toggles element visibility
  * @param {Event} event
  * @param {string} element_id
- * @param {boolean} state
- */
-function setVisibilty(event, id, state) {
-	event.preventDefault();
-	const element = document.getElementById(id);
-	if (element) {
-		element.style.display = state ? "block" : "none";
-	}
-}
-
-/**
- * toggles element visibility
- * @param {Event} event
- * @param {string} element_id
  */
 function toggleVisibilty(event, id) {
 	event.preventDefault();

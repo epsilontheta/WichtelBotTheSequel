@@ -13,23 +13,6 @@ type Stats struct {
 	user_registered int64
 }
 
-func GetDailyStats(day time.Time, db *sql.DB) (Stats, error) {
-	var stats Stats
-	stats.created = time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, day.Location())
-	row := db.QueryRow(`SELECT * FROM stats WHERE created=?`, stats.created.Unix())
-	err := row.Scan(
-		&stats.id,
-		&stats.created,
-		&stats.games_played,
-		&stats.user_registered,
-	)
-	if err != nil {
-		return stats, err
-	}
-
-	return stats, nil
-}
-
 func AddGamePlayed(db *sql.DB) error {
 	stats, err := FindOrCreateStats(db)
 	if err != nil {

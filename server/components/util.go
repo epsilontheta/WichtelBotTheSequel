@@ -2,35 +2,13 @@ package components
 
 import (
 	"bufio"
-	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/url"
 	"os"
 	"reflect"
 	"strconv"
 	"strings"
 )
-
-// load snippet from json file
-func LoadSnippets(lang string, path string) (map[string]interface{}, error) {
-
-	var out = make(map[string]interface{})
-	// read a file from disc
-	snippets, err := os.ReadFile(path)
-	if err != nil {
-		return out, err
-	}
-	s := string(snippets)
-	var data map[string]map[string]string
-	json.Unmarshal([]byte(s), &data)
-
-	for key, snippet := range data {
-		out[key] = snippet[string(lang)]
-	}
-
-	return out, nil
-}
 
 // read lang from browser
 // picks the supported language with the highest q-value, e.g. "de-DE,de;q=0.9,en;q=0.8"
@@ -104,23 +82,4 @@ func FromFormData(r *http.Request, s interface{}) error {
 		}
 	}
 	return nil
-}
-
-// reading the frist slug from an url
-func GetFirstSlug(urlString string) string {
-	parsedURL, err := url.Parse(urlString)
-	if err != nil {
-		return ""
-	}
-
-	host := parsedURL.Host
-	if strings.HasPrefix(host, "https://") {
-		host = strings.TrimPrefix(host, "https://")
-	}
-	// Split the path into slugs
-	pathSlugs := strings.Split(parsedURL.Path, "/")
-	if len(pathSlugs) == 0 {
-		return ""
-	}
-	return pathSlugs[0]
 }

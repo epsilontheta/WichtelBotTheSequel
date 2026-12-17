@@ -39,14 +39,6 @@
 		"de": "Erstellen",
 		"en": "Create"
 	},
-	"button_edit": {
-		"de": "Bearbeiten",
-		"en": "Edit"
-	},
-	"button_logout": {
-		"de": "Abmelden",
-		"en": "Logout"
-	},
 	"button_save": {
 		"de": "Speichern",
 		"en": "Save"
@@ -55,21 +47,9 @@
 		"de": "Anmelden",
 		"en": "Login"
 	},
-	"button_register": {
-		"de": "Registrieren",
-		"en": "Register"
-	},
-	"button_invite": {
-		"de": "Einladung senden",
-		"en": "Invite link"
-	},
 	"button_play": {
 		"de": "Rolle die Würfel!",
 		"en": "Roll the dice!"
-	},
-	"button_play_description": {
-		"de": "Lass die Würfe rollen! Danach ist das Spiel abgeschlossen und es werden eure Partner angezeigt. Eure Zugänge sind dann noch 3 Tage gültig.",
-		"en": "Let the dice roll! Then the game is over. Your partners will be shown and your access is still valid for 3 days."
 	},
 	"confirm_play":{
 		"de": "Bitte bestätigen. Mit der Rollen sind ist das Spiel beendet und eure Partner werden angezeigt",
@@ -126,10 +106,6 @@
 	"home_create_info": {
 		"de": "Erstelle eine neue Gruppe und lade deine Freunde ein! Keine Werbung, keine Tracking. Nach %s werden alle Daten gelöscht.",
 		"en": "Also known as Secret Santa. Create a new group and invite your friends! No ads, not tracking. Everything gets deleted after %s."
-	},
-	"profile_moderator_info" : {
-		"de": "Wenn dein Gruppe bereit ist, kannst du als Moderator die Zuweisung starten.",
-		"en": "If your group is ready, you can assign members."
 	},
 	"profile_party_link" : {
 		"de": "Gruppen-Link",

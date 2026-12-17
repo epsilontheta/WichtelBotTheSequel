@@ -10,14 +10,6 @@ import (
 	"time"
 )
 
-type UserRole int
-
-const (
-	Guest UserRole = iota
-	User
-	Moderator
-)
-
 // A session ends after this long without a visit.
 const SessionTimeout time.Duration = time.Hour * 24 * 30
 

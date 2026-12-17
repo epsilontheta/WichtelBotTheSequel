@@ -27,33 +27,6 @@ type User struct {
 	Partner *User
 }
 
-func FindUserById(db *sql.DB, id int64) (User, error) {
-	var user User
-	query := "SELECT * FROM users WHERE id = ?"
-	row := db.QueryRow(query, id)
-	err := row.Scan(
-		&user.Id,
-		&user.PartyId,
-		&user.Created,
-		&user.Name,
-		&user.Password,
-		&user.PartnerId,
-		&user.ExcludeId,
-		&user.Notice,
-		&user.Role,
-	)
-	if err != nil {
-		return user, err
-	}
-
-	session, err := FindPartyByID(user.PartyId, db)
-	if err == nil {
-		user.Party = &session
-	}
-
-	return user, nil
-}
-
 func FindUsersByPartyId(db *sql.DB, id int64) ([]User, error) {
 	var users []User
 	sql := `SELECT * FROM users WHERE party_id=?`
