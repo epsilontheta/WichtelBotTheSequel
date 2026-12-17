@@ -8,13 +8,14 @@ import (
 	"net/url"
 	"os"
 	"reflect"
+	"strconv"
 	"strings"
 )
 
 // load snippet from json file
-func LoadSnippets(lang string, path string) ( map[string]interface{}, error ) {
+func LoadSnippets(lang string, path string) (map[string]interface{}, error) {
 
-	var out = make(map[string] interface{})
+	var out = make(map[string]interface{})
 	// read a file from disc
 	snippets, err := os.ReadFile(path)
 	if err != nil {
@@ -31,42 +32,52 @@ func LoadSnippets(lang string, path string) ( map[string]interface{}, error ) {
 	return out, nil
 }
 
-
 // read lang from browser
+// picks the supported language with the highest q-value, e.g. "de-DE,de;q=0.9,en;q=0.8"
 func LangFromRequest(r *http.Request) Language {
-	s := strings.Split(r.Header.Get("Accept-Language"), ",")
-	for _, lang := range s {
-		if lang == "de" {
-			return German
+	best, bestQ := English, 0.0
+	for _, part := range strings.Split(r.Header.Get("Accept-Language"), ",") {
+		tag, params, _ := strings.Cut(strings.TrimSpace(part), ";")
+		primary, _, _ := strings.Cut(strings.ToLower(tag), "-")
+
+		q := 1.0
+		if value, ok := strings.CutPrefix(strings.TrimSpace(params), "q="); ok {
+			parsed, err := strconv.ParseFloat(value, 64)
+			if err != nil {
+				continue
+			}
+			q = parsed
+		}
+
+		lang := Language(primary)
+		if (lang == German || lang == English) && q > bestQ {
+			best, bestQ = lang, q
 		}
 	}
-	return English
+	return best
 }
-
-
 
 // load env
 func LoadEnv() {
-    file, err := os.Open(".env")
-    if err != nil {
-        panic(err)
-    }
-    defer file.Close()
-    scanner := bufio.NewScanner(file)
-    for scanner.Scan() {
-        line := scanner.Text()
-        parts := strings.SplitN(line, "=", 2)
-        if len(parts) != 2 {
-            continue
-        }
-        key, value := parts[0], parts[1]
-        os.Setenv(key, value)
-    }
-    if err := scanner.Err(); err != nil {
-        panic(err)
-    }
+	file, err := os.Open(".env")
+	if err != nil {
+		panic(err)
+	}
+	defer file.Close()
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := scanner.Text()
+		parts := strings.SplitN(line, "=", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		key, value := parts[0], parts[1]
+		os.Setenv(key, value)
+	}
+	if err := scanner.Err(); err != nil {
+		panic(err)
+	}
 }
-
 
 // load from data from request into any interface respecting required attributes: `required:"true"`
 func FromFormData(r *http.Request, s interface{}) error {
@@ -74,7 +85,7 @@ func FromFormData(r *http.Request, s interface{}) error {
 	t := v.Type()
 	for i := 0; i < t.NumField(); i++ {
 		formValue := r.FormValue(t.Field(i).Name)
-		if formValue != "" && v.CanSet(){
+		if formValue != "" && v.CanSet() {
 			fieldValue := v.Field(i)
 			switch fieldValue.Kind() {
 			case reflect.String:
@@ -95,7 +106,6 @@ func FromFormData(r *http.Request, s interface{}) error {
 	return nil
 }
 
-
 // reading the frist slug from an url
 func GetFirstSlug(urlString string) string {
 	parsedURL, err := url.Parse(urlString)
@@ -114,4 +124,3 @@ func GetFirstSlug(urlString string) string {
 	}
 	return pathSlugs[0]
 }
-
