@@ -18,6 +18,10 @@ type TemplateContext struct {
 	Snippets *map[string]string
 	User     store.User
 	RoomKey  string
+
+	// when parties are deleted, from the expiry settings
+	ExpiresAfter string
+	ExpiresOn    string
 }
 
 func (ctx *TemplateContext) IsLoggedIn() bool {

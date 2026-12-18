@@ -30,6 +30,28 @@ type ExpirySettings struct {
 	PlayedTimeoutDuration  time.Duration
 }
 
+// Timeout is how long after its creation a party in this state is deleted.
+func (e *ExpirySettings) Timeout(state GameState) time.Duration {
+	switch state {
+	case Created:
+		return e.CreatedTimeoutDuration
+	case Joining:
+		return e.JoiningTimeoutDuration
+	default:
+		return e.PlayedTimeoutDuration
+	}
+}
+
+// Longest is the most time any party is kept.
+func (e *ExpirySettings) Longest() time.Duration {
+	return max(e.CreatedTimeoutDuration, e.JoiningTimeoutDuration, e.PlayedTimeoutDuration)
+}
+
+// DeletedAt is when a party in its current state gets deleted.
+func (e *ExpirySettings) DeletedAt(party Party) time.Time {
+	return time.Unix(party.Created, 0).Add(e.Timeout(party.State))
+}
+
 func FindPartyByID(id int64, db *sql.DB) (Party, error) {
 	var party Party
 	sql := `SELECT * FROM parties WHERE id=?`

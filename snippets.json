@@ -116,8 +116,8 @@
 		"en": "You are invited to a Wichtelbot group! Filling in the following fields and join the game."
 	},
 	"home_create_info": {
-		"de": "Erstelle eine neue Gruppe und lade deine Freunde ein! Keine Werbung, keine Tracking. Nach 3 Tagen werden alle Daten gelöscht.",
-		"en": "Also known as Secret Santa. Create a new group and invite your friends! No ads, not tracking. Everything gets deleted after 3 days."
+		"de": "Erstelle eine neue Gruppe und lade deine Freunde ein! Keine Werbung, keine Tracking. Nach %s werden alle Daten gelöscht.",
+		"en": "Also known as Secret Santa. Create a new group and invite your friends! No ads, not tracking. Everything gets deleted after %s."
 	},
 	"profile_moderator_info" : {
 		"de": "Wenn dein Gruppe bereit ist, kannst du als Moderator die Zuweisung starten.",
@@ -152,8 +152,20 @@
 		"en": "Your Partner"
 	},
 	"result_title" : {
-		"de": "Das Spiel ist beendet! Dein Benutzer wird nach 72 Stunden gelöscht!",
-		"en": "Take a note or make a screen shot of your partner and the message. The group will expire within 3 days!"
+		"de": "Das Spiel ist beendet! Die Gruppe wird am %s gelöscht!",
+		"en": "Take a note or make a screen shot of your partner and the message. The group will be deleted on %s!"
+	},
+	"duration_days": {
+		"de": "%d Tagen",
+		"en": "%d days"
+	},
+	"duration_hours": {
+		"de": "%d Stunden",
+		"en": "%d hours"
+	},
+	"date_format": {
+		"de": "02.01.2006",
+		"en": "Jan 2, 2006"
 	},
 	"error_name_taken":{
 		"de": "Der Name ist bereits vergeben!",

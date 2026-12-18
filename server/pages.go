@@ -33,6 +33,7 @@ func (app *AppState) Create(writer http.ResponseWriter, request *http.Request) {
 		return
 	}
 
+	app.setExpiry(&context, lang)
 	err = app.Templates.Render(writer, "create.html", context)
 	if err != nil {
 		http.Error(writer, "Not found", http.StatusNotFound)
@@ -117,9 +118,19 @@ func (app *AppState) Profile(writer http.ResponseWriter, request *http.Request) 
 		return
 	}
 
+	app.setExpiry(&context, lang)
 	err = app.Templates.Render(writer, "profile.html", context)
 	if err != nil {
 		http.Error(writer, "Not found", http.StatusNotFound)
 	}
 
+}
+
+// setExpiry tells the templates when parties are deleted, as configured.
+func (app *AppState) setExpiry(context *components.TemplateContext, lang components.Language) {
+	expiry := &app.Settings.ExpirySettings
+	context.ExpiresAfter = app.Snippets.Duration(expiry.Longest(), lang)
+	if context.User.Party != nil {
+		context.ExpiresOn = app.Snippets.Date(expiry.DeletedAt(*context.User.Party), lang)
+	}
 }

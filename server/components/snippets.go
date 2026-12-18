@@ -2,7 +2,9 @@ package components
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
+	"time"
 )
 
 const SnippetPath = "snippets.json"
@@ -67,3 +69,19 @@ func LoadSnippetsFromDisk(path string) (*map[Language]map[string]string, error )
 	return &out, nil
 }
 
+
+// Duration formats d in days, or in hours when it is not a whole number of days.
+func (snippets *Snippets) Duration(d time.Duration, lang Language) string {
+	hours := int(d.Hours())
+	if hours >= 48 && hours%24 == 0 {
+		format, _ := snippets.Get("duration_days", lang)
+		return fmt.Sprintf(format, hours/24)
+	}
+	format, _ := snippets.Get("duration_hours", lang)
+	return fmt.Sprintf(format, hours)
+}
+
+func (snippets *Snippets) Date(t time.Time, lang Language) string {
+	layout, _ := snippets.Get("date_format", lang)
+	return t.Format(layout)
+}

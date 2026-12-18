@@ -1,7 +1,7 @@
 {{ template "layout.html" . }}
 {{ define "content" }}
 <div class="px-2">
-	<p class="py-3">{{.Snippets.home_create_info}}</p>
+	<p class="py-3">{{ printf .Snippets.home_create_info .ExpiresAfter }}</p>
 	<div class="flex flex-row mt-4" id="register-form">
 		<div class="w-full edit-hide">
 			<form method="POST" hx-post="/register" hx-swap="innerHTML" hx-ext="response-targets"
