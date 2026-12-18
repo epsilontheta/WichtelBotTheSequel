@@ -89,7 +89,10 @@ func (session *Session) IntoCookie(secure bool) http.Cookie {
 		Expires:  time.Now().Add(cookieLifetime),
 		HttpOnly: true,
 		Secure:   secure,
-		SameSite: http.SameSiteStrictMode,
+		// Lax, not Strict: links from chats or mail must arrive logged in.
+		// Requests that change something are POSTs, which Lax keeps
+		// from other sites.
+		SameSite: http.SameSiteLaxMode,
 	}
 }
 

@@ -3,6 +3,7 @@ package components
 import (
 	"database/sql"
 	"lommix/wichtelbot/server/store"
+	"net/http"
 	"path/filepath"
 	"testing"
 	"time"
@@ -175,4 +176,17 @@ func TestUserChangesEndSessions(t *testing.T) {
 	assertSession(t, jar, renamedKey, renamed.Id)
 	assertSession(t, jar, changedKey, 0)
 	assertSession(t, jar, deletedKey, 0)
+}
+
+func TestSessionCookie(t *testing.T) {
+	session := Session{Key: "token"}
+	for _, secure := range []bool{false, true} {
+		cookie := session.IntoCookie(secure)
+		if cookie.Value != "token" || !cookie.HttpOnly || cookie.Secure != secure || cookie.Path != "/" {
+			t.Errorf("secure=%v: %+v", secure, cookie)
+		}
+		if cookie.SameSite != http.SameSiteLaxMode {
+			t.Errorf("SameSite = %v, want Lax so links from other apps arrive logged in", cookie.SameSite)
+		}
+	}
 }

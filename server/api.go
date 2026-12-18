@@ -56,6 +56,11 @@ func Login(app *AppState, writer http.ResponseWriter, request *http.Request) {
 // ----------------------------------
 // Logout
 func (app *AppState) Logout(writer http.ResponseWriter, request *http.Request) {
+	if request.Method != http.MethodPost {
+		http.Error(writer, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	cookie := http.Cookie{
 		Name:   "user",
 		Value:  "",
