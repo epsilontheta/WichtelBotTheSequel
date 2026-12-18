@@ -24,7 +24,7 @@ OUT="$STAGE/wichtelbot" "$ROOT/scripts/build.sh"
 
 cp -R templates static "$STAGE/"
 cp snippets.json .env.dist "$STAGE/"
-cp deploy/wichtelbot.service deploy/install.sh "$STAGE/"
+cp deploy/wichtelbot.service deploy/install.sh deploy/wichtelctl "$STAGE/"
 echo "$VERSION" >"$STAGE/VERSION"
 
 tar -C "$ROOT/dist" -czf "$ROOT/dist/$NAME.tar.gz" "$NAME"

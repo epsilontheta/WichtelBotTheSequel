@@ -42,8 +42,7 @@ scripts/testenv.sh logs
 All fake users have the password `test`. Templates are symlinked, so template changes only need a browser reload.
 
 ## Deploy
-All settings live in `.env`, see `.env.dist`. Behind a reverse proxy that terminates TLS, keep `USE_HTTPS=false`
-and set `SECURE_COOKIES=true`.
+All settings live in `.env`, see `.env.dist`.
 
 ### Binary + systemd
 ```sh
@@ -61,6 +60,25 @@ tar xzf wichtelbot-*.tar.gz && cd wichtelbot-*/ && sudo ./install.sh
 (`deploy/wichtelbot.service`). Upgrades keep `.env` and the database and back it up to `db/wichtel.db.bak`.
 On the first install edit `/opt/wichtelbot/.env`, then `sudo systemctl start wichtelbot`.
 Logs: `journalctl -u wichtelbot -f`.
+
+### Admin
+`wichtelbot admin` is a small maintenance CLI. It never shows passwords, notices or who drew whom.
+```
+status                       settings, database and party overview
+stats [days]                 games played and users registered per day
+party:list                   all parties with state, size and expiry
+party:show <key>             members of a party (names and roles only)
+party:delete <key> --yes     delete a party and all its users
+user:password <key> <name>   set a member's password (asks, or reads stdin), logs them out
+user:logout <key> <name>     end all sessions of a member
+session:list [key]           members with active sessions
+session:clear --yes          end all sessions
+cleanup [--dry-run]          delete expired parties and sessions now
+db:backup [file]             consistent copy of the database, safe while running
+```
+
+Call it as `wichtelctl <command>` on a systemd install (runs as the service user),
+`scripts/docker.sh admin <command>` for the container, or `./wichtelbot admin <command>` in the app directory.
 
 ### Docker / Podman
 ```sh
