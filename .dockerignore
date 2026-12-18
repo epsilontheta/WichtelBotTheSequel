@@ -1,0 +1,10 @@
+# never bake local config, secrets or data into the image
+.env
+*.crt
+*.key
+db/
+*.db
+.testenv/
+dist/
+.git/
+wichtelbot

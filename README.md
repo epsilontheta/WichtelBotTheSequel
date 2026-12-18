@@ -25,34 +25,62 @@ Frontend with HTMX and Tailwind. Backend in go using only the standard libraries
 There are no emails, no tracking and no ads. Members simply register with any imaginary name and a password. 3 Days later it gets deleted.
 This also means there is no safe net. Forget your password and your user is gone.
 
+## Local test environment
+`scripts/testenv.sh` runs the dev server on http://localhost:3000 from `.testenv/` with its own throwaway database
+(the real `db/` is not touched) and seeds a fake party. Needs `go` and `curl`.
+
+```sh
+scripts/testenv.sh start    # build current checkout, start, print party link and fake users
+scripts/testenv.sh stop
+scripts/testenv.sh restart  # rebuild after Go changes, keeps the database
+scripts/testenv.sh reset    # wipe the database and start over with a fresh party
+scripts/testenv.sh status   # party link and users again
+scripts/testenv.sh seed     # add another party
+scripts/testenv.sh logs
+```
+
+All fake users have the password `test`. Templates are symlinked, so template changes only need a browser reload.
+
 ## Deploy
-### Docker
-Build docker image:
+All settings live in `.env`, see `.env.dist`. Behind a reverse proxy that terminates TLS, keep `USE_HTTPS=false`
+and set `SECURE_COOKIES=true`.
+
+### Binary + systemd
+```sh
+scripts/build.sh               # test + build a static binary to dist/wichtelbot (needs gcc, cgo)
+scripts/package.sh             # dist/wichtelbot-<version>-linux-amd64.tar.gz incl. systemd unit + installer
+scripts/deploy.sh user@server  # package, upload and install via ssh (asks for sudo on the server)
+```
+
+Or install a package by hand on the server:
+```sh
+tar xzf wichtelbot-*.tar.gz && cd wichtelbot-*/ && sudo ./install.sh
+```
+
+`install.sh` installs to `/opt/wichtelbot` and runs the service as the system user `wichtelbot`
+(`deploy/wichtelbot.service`). Upgrades keep `.env` and the database and back it up to `db/wichtel.db.bak`.
+On the first install edit `/opt/wichtelbot/.env`, then `sudo systemctl start wichtelbot`.
+Logs: `journalctl -u wichtelbot -f`.
+
+### Docker / Podman
+```sh
+scripts/docker.sh build     # build the image from the current checkout
+scripts/docker.sh start     # init db + run detached, restarts unless stopped
+scripts/docker.sh restart   # after a new build
+scripts/docker.sh stop
+scripts/docker.sh logs
+scripts/docker.sh save      # export the image to dist/ ...
+scripts/docker.sh load FILE # ... and import it on a server without the repo
+```
+
+`.env` and `db/` are taken from `DATA_DIR` (default: repo root); `.env` is created from `.env.dist` if missing.
+`PUBLISH_ADDR=127.0.0.1` publishes only on localhost, for a proxy on the same host.
+`CONTAINER_ENGINE` picks `docker` or `podman` (default: whichever is installed).
+
+Without the script:
 ```sh
 docker build -t wichtelbot .
-```
-
-Copy env-file and change to your needs:
-```sh
-cp .env.dist .env
-```
-
-Initialize database:
-```sh
-docker run -it --rm \
-  --name wichtelbot \
-  -v $PWD/.env:/usr/src/wichtelbot/.env \
-  -v $PWD/db/:/usr/src/wichtelbot/db \
-   wichtelbot init
-```
-
-Run http server:
-```sh
-docker run -it --rm \
-  --name wichtelbot \
-  -p <host_http_port>:<container_http_port> \
-  -p <host_https_port>:<container_https_port> \
-  -v $PWD/.env:/usr/src/wichtelbot/.env \
-  -v $PWD/db/:/usr/src/wichtelbot/db \
-   wichtelbot prod
+docker run --rm -v $PWD/.env:/usr/src/wichtelbot/.env:ro -v $PWD/db:/usr/src/wichtelbot/db wichtelbot init
+docker run -d --name wichtelbot --restart unless-stopped -p 8000:8000 \
+  -v $PWD/.env:/usr/src/wichtelbot/.env:ro -v $PWD/db:/usr/src/wichtelbot/db wichtelbot prod
 ```
