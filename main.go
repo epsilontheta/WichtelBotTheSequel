@@ -50,7 +50,7 @@ func main() {
 		if err != nil {
 			fail("Failed to load settings: ", err)
 		}
-		env := &admin.Env{Db: db, DbPath: dbPath, Settings: settings, Out: os.Stdout}
+		env := &admin.Env{Db: db, DbPath: dbPath, Settings: settings, In: os.Stdin, Out: os.Stdout}
 		if err := admin.Run(env, os.Args[2:]); err != nil {
 			fail("error:", err)
 		}

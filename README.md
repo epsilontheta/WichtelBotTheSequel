@@ -64,13 +64,14 @@ Logs: `journalctl -u wichtelbot -f`.
 ### Admin
 `wichtelbot admin` is a small maintenance CLI. It never shows passwords, notices or who drew whom.
 ```
-status                     settings, database and party overview
-stats [days]               games played and users registered per day
-party:list                 all parties with state, size and expiry
-party:show <key>           members of a party (names and roles only)
-party:delete <key> --yes   delete a party and all its users
-cleanup [--dry-run]        delete expired parties now
-db:backup [file]           consistent copy of the database, safe while running
+status                       settings, database and party overview
+stats [days]                 games played and users registered per day
+party:list                   all parties with state, size and expiry
+party:show <key>             members of a party (names and roles only)
+party:delete <key> --yes     delete a party and all its users
+user:password <key> <name>   set a member's password (asks, or reads stdin)
+cleanup [--dry-run]          delete expired parties now
+db:backup [file]             consistent copy of the database, safe while running
 ```
 
 Call it as `wichtelctl <command>` on a systemd install (runs as the service user),

@@ -260,3 +260,46 @@ func TestShortDuration(t *testing.T) {
 		}
 	}
 }
+
+func TestUserPassword(t *testing.T) {
+	e := newTestEnv(t)
+	party := e.party("Ben")
+
+	run := func(input string, args ...string) (string, error) {
+		e.In = strings.NewReader(input)
+		return e.run(append([]string{"user:password"}, args...)...)
+	}
+	stored := func() string {
+		user, err := store.FindUserByNameAndRoomKey(e.Db, "Ben", party.Key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return user.Password
+	}
+
+	out, err := run("neu geheim\n", party.Key, "Ben")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "neu geheim") {
+		t.Errorf("output shows the password: %q", out)
+	}
+	if ok, rehash := components.CheckPassword(stored(), "neu geheim"); !ok || rehash {
+		t.Errorf("new password: ok=%v rehash=%v, want true false", ok, rehash)
+	}
+
+	before := stored()
+	for _, c := range []struct{ name, input, key, user string }{
+		{"unknown member", "x\n", party.Key, "Nobody"},
+		{"unknown party", "x\n", "NOPE", "Ben"},
+		{"empty input", "\n", party.Key, "Ben"},
+		{"too long", strings.Repeat("a", 73) + "\n", party.Key, "Ben"},
+	} {
+		if _, err := run(c.input, c.key, c.user); err == nil {
+			t.Errorf("%s: no error", c.name)
+		}
+	}
+	if stored() != before {
+		t.Error("a failed call changed the password")
+	}
+}

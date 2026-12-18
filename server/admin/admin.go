@@ -6,6 +6,7 @@
 package admin
 
 import (
+	"bufio"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -15,8 +16,12 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"text/tabwriter"
 	"time"
+
+	"golang.org/x/crypto/bcrypt"
+	"golang.org/x/term"
 )
 
 type command struct {
@@ -29,21 +34,23 @@ type Env struct {
 	Db       *sql.DB
 	DbPath   string
 	Settings *components.Settings
+	In       io.Reader
 	Out      io.Writer
 }
 
 var commands map[string]command
-var order = []string{"status", "stats", "party:list", "party:show", "party:delete", "cleanup", "db:backup"}
+var order = []string{"status", "stats", "party:list", "party:show", "party:delete", "user:password", "cleanup", "db:backup"}
 
 func init() {
 	commands = map[string]command{
-		"status":       {"status", "settings, database and party overview", status},
-		"stats":        {"stats [days]", "games played and users registered per day (default 30 days)", stats},
-		"party:list":   {"party:list", "all parties with state, size and expiry", partyList},
-		"party:show":   {"party:show <key>", "members of a party (names and roles only)", partyShow},
-		"party:delete": {"party:delete <key> --yes", "delete a party and all its users", partyDelete},
-		"cleanup":      {"cleanup [--dry-run]", "delete expired parties now instead of waiting for the server", cleanup},
-		"db:backup":    {"db:backup [file]", "consistent copy of the database, safe while the server runs (default db/backup-<time>.db)", dbBackup},
+		"status":        {"status", "settings, database and party overview", status},
+		"stats":         {"stats [days]", "games played and users registered per day (default 30 days)", stats},
+		"party:list":    {"party:list", "all parties with state, size and expiry", partyList},
+		"party:show":    {"party:show <key>", "members of a party (names and roles only)", partyShow},
+		"party:delete":  {"party:delete <key> --yes", "delete a party and all its users", partyDelete},
+		"user:password": {"user:password <key> <name>", "set a member's password, read from the terminal or stdin", userPassword},
+		"cleanup":       {"cleanup [--dry-run]", "delete expired parties now instead of waiting for the server", cleanup},
+		"db:backup":     {"db:backup [file]", "consistent copy of the database, safe while the server runs (default db/backup-<time>.db)", dbBackup},
 	}
 }
 
@@ -302,6 +309,67 @@ func deleteParty(env *Env, p store.Party) error {
 		return err
 	}
 	return p.Delete(env.Db)
+}
+
+func userPassword(env *Env, args []string) error {
+	if len(args) != 2 {
+		return errors.New("usage: user:password <key> <name>")
+	}
+	user, err := store.FindUserByNameAndRoomKey(env.Db, args[1], args[0])
+	if err != nil {
+		return fmt.Errorf("no member %q in party %q", args[1], args[0])
+	}
+	password, err := env.readPassword()
+	if err != nil {
+		return err
+	}
+	hash, err := components.HashPassword(password)
+	if errors.Is(err, bcrypt.ErrPasswordTooLong) {
+		return errors.New("password too long, at most 72 bytes")
+	}
+	if err != nil {
+		return err
+	}
+	if err := store.UpdatePassword(env.Db, user.Id, hash); err != nil {
+		return err
+	}
+	fmt.Fprintf(env.Out, "password of %s in party %s changed\n", user.Name, args[0])
+	return nil
+}
+
+// readPassword asks twice without echo on a terminal, else reads one line.
+func (env *Env) readPassword() (string, error) {
+	if f, ok := env.In.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
+		fmt.Fprint(env.Out, "new password: ")
+		first, err := term.ReadPassword(int(f.Fd()))
+		fmt.Fprintln(env.Out)
+		if err != nil {
+			return "", err
+		}
+		fmt.Fprint(env.Out, "again: ")
+		second, err := term.ReadPassword(int(f.Fd()))
+		fmt.Fprintln(env.Out)
+		if err != nil {
+			return "", err
+		}
+		if string(first) != string(second) {
+			return "", errors.New("passwords do not match")
+		}
+		if len(first) == 0 {
+			return "", errors.New("empty password")
+		}
+		return string(first), nil
+	}
+
+	line, err := bufio.NewReader(env.In).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return "", err
+	}
+	line = strings.TrimRight(line, "\r\n")
+	if line == "" {
+		return "", errors.New("empty password")
+	}
+	return line, nil
 }
 
 func partyDelete(env *Env, args []string) error {

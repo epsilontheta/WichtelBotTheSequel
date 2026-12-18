@@ -105,7 +105,9 @@ status) "$ENGINE" ps -a --filter "name=^$NAME\$" ;;
 admin)
 	# admin cli inside the running container, e.g. scripts/docker.sh admin party:list
 	shift
-	"$ENGINE" exec "$NAME" wichtelbot admin "$@"
+	flags=(-i)
+	[[ -t 0 ]] && flags+=(-t)
+	"$ENGINE" exec "${flags[@]}" "$NAME" wichtelbot admin "$@"
 	;;
 save)
 	# image tarball for servers without registry access: scripts/docker.sh load FILE
