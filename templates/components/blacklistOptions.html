@@ -3,7 +3,7 @@
 	{{ $ownId := .User.Id}}
 	{{ $exlude := .User.ExcludeId}}
 
-	<option value="0">-</option>
+	<option value="0">{{ .Snippets.field_exclude_none }}</option>
 
 	{{ range .User.Party.Users}}
 	{{ if ne $ownId .Id}}

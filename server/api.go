@@ -176,6 +176,7 @@ func (app *AppState) Blacklist(writer http.ResponseWriter, request *http.Request
 
 	switch request.Method {
 	case http.MethodGet:
+		context.Snippets = app.Snippets.GetList(components.LangFromRequest(request))
 		err = app.Templates.Render(writer, "blacklistOptions", context)
 		if err != nil {
 			http.Error(writer, "unknown template", http.StatusBadRequest)

@@ -24,13 +24,17 @@
 			<div class="w-full">
 				<textarea class="p-1 h-32 text-sm text-black w-full resize-none hidden edit-show rounded-sm" id="Notice"
 					type="text" name="Notice" placeholder="{{.Snippets.field_notice_info}}">{{.User.Notice}}</textarea>
-				<p class="edit-hide h-32 text-sm bg-sky-600 w-full block p-1 rounded-sm overflow-scroll">
-					{{ if eq .User.Notice ""}}
-						-
-					{{else}}
-						{{.User.Notice}}
-					{{end}}
+				{{ if .User.Notice }}
+				<p onclick="setEditMode(event,'user-detail-edit', true)"
+					class="edit-hide h-32 text-sm bg-sky-600 w-full block p-1 rounded-sm overflow-scroll cursor-pointer">
+					{{.User.Notice}}
 				</p>
+				{{ else }}
+				<p onclick="setEditMode(event,'user-detail-edit', true)"
+					class="edit-hide text-sm bg-sky-600 w-full block p-1 rounded-sm cursor-pointer">
+					<span class="italic opacity-75">{{.Snippets.field_notice_info}}</span>
+				</p>
+				{{ end }}
 			</div>
 
 			{{ if eq .User.Party.Blacklist true }}
@@ -62,14 +66,15 @@
 					{{ end }}
 
 					{{ if ne $excludeName ""}}
-						<div class="edit-hide">
+						<div class="edit-hide cursor-pointer" onclick="setEditMode(event,'user-detail-edit', true)">
 							<div class="h-8 text-sm pt-2 flex flex-row">
 								<img src="/static/images/user.svg" />
 								<span class="font-bold">{{ $excludeName }}</span>
 							</div>
 						</div>
 					{{ else }}
-						<p class="edit-hide h-8 text-sm p-1">-</p>
+						<p class="edit-hide h-8 text-sm p-1 italic opacity-75 cursor-pointer"
+							onclick="setEditMode(event,'user-detail-edit', true)">{{ .Snippets.field_exclude_none }}</p>
 					{{ end }}
 				</div>
 			{{ end }}

@@ -107,6 +107,10 @@
 		"de": "Schwarze Liste",
 		"en": "Blacklist"
 	},
+	"field_exclude_none": {
+		"de": "Niemand ausgeschlossen",
+		"en": "Nobody excluded"
+	},
 	"field_exclude_info":{
 		"de": "Eine Person die du nicht ziehen kannst! Zum Beispiel deinen Partner. Das wäre doch langweilig.",
 		"en": "Choose one person who is not supposed to be assigned to you. For example your own partner, since you (hopefully) have already given each other enough gifts. The moderator has to set this feature to active."

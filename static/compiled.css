@@ -973,8 +973,16 @@ video {
   color: rgb(255 255 255 / var(--tw-text-opacity));
 }
 
+.italic {
+  font-style: italic;
+}
+
 .underline {
   text-decoration-line: underline;
+}
+
+.opacity-75 {
+  opacity: 0.75;
 }
 
 .shadow-lg {
