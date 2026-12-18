@@ -303,3 +303,130 @@ func TestUserPassword(t *testing.T) {
 		t.Error("a failed call changed the password")
 	}
 }
+
+func (e *testEnv) login(key, name string) string {
+	e.t.Helper()
+	user, err := store.FindUserByNameAndRoomKey(e.Db, name, key)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	session, err := (&components.CookieJar{Db: e.Db}).CreateSession(user.Id)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return session.Key
+}
+
+func TestUserLogout(t *testing.T) {
+	e := newTestEnv(t)
+	party := e.party("Anna", "Ben")
+	e.login(party.Key, "Anna")
+	e.login(party.Key, "Anna")
+	ben := e.login(party.Key, "Ben")
+
+	out, err := e.run("user:logout", party.Key, "Anna")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "ended 2 sessions") {
+		t.Errorf("output: %q", out)
+	}
+	jar := &components.CookieJar{Db: e.Db}
+	if _, ok := jar.UserIdByKey(ben); !ok || e.count("sessions") != 1 {
+		t.Error("sessions of another member ended")
+	}
+	if _, err := e.run("user:logout", party.Key, "Nobody"); err == nil {
+		t.Error("unknown member: no error")
+	}
+}
+
+func TestSessionList(t *testing.T) {
+	e := newTestEnv(t)
+	out, err := e.run("session:list")
+	if err != nil || !strings.Contains(out, "no active sessions") {
+		t.Fatalf("empty list: %q, %v", out, err)
+	}
+
+	party, other := e.party("Anna", "Ben"), e.party("Clara")
+	token := e.login(party.Key, "Anna")
+	e.login(party.Key, "Anna")
+	e.login(other.Key, "Clara")
+	// expired sessions are not listed
+	e.login(party.Key, "Ben")
+	if _, err := e.Db.Exec(`UPDATE sessions SET expires = 1 WHERE user_id = (SELECT id FROM users WHERE name = 'Ben')`); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err = e.run("session:list", party.Key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if len(lines) != 2 {
+		t.Fatalf("want header and one row:\n%s", out)
+	}
+	if !strings.HasPrefix(lines[0], "PARTY ") {
+		t.Errorf("header %q, want the party column first", lines[0])
+	}
+	if fields := strings.Fields(lines[1]); fields[1] != "Anna" || fields[2] != "2" || fields[3] != "today" {
+		t.Errorf("unexpected row %q", fields)
+	}
+	if strings.Contains(out, token) {
+		t.Error("output shows a session token")
+	}
+
+	out, _ = e.run("session:list")
+	if !strings.Contains(out, "Clara") {
+		t.Errorf("all parties: Clara missing:\n%s", out)
+	}
+	if _, err := e.run("session:list", "NOPE"); err == nil {
+		t.Error("unknown party: no error")
+	}
+}
+
+func TestSessionClear(t *testing.T) {
+	e := newTestEnv(t)
+	party := e.party("Anna", "Ben")
+	e.login(party.Key, "Anna")
+	e.login(party.Key, "Ben")
+
+	if _, err := e.run("session:clear"); err == nil || e.count("sessions") != 2 {
+		t.Fatal("clear without --yes ended sessions")
+	}
+	out, err := e.run("session:clear", "--yes")
+	if err != nil || !strings.Contains(out, "ended 2 sessions") || e.count("sessions") != 0 {
+		t.Errorf("clear: %q, %v, %d left", out, err, e.count("sessions"))
+	}
+}
+
+func TestCleanupExpiredSessions(t *testing.T) {
+	e := newTestEnv(t)
+	party := e.party("Anna", "Ben")
+	e.login(party.Key, "Anna")
+	e.login(party.Key, "Ben")
+	if _, err := e.Db.Exec(`UPDATE sessions SET expires = 1 WHERE rowid = 1`); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := e.run("cleanup", "--dry-run")
+	if err != nil || !strings.Contains(out, "would delete 1 expired sessions") || e.count("sessions") != 2 {
+		t.Fatalf("dry run: %q, %v, %d sessions", out, err, e.count("sessions"))
+	}
+	if _, err := e.run("cleanup"); err != nil || e.count("sessions") != 1 {
+		t.Errorf("cleanup: %v, %d sessions", err, e.count("sessions"))
+	}
+	if _, err := store.FindPartyByKey(party.Key, e.Db); err != nil {
+		t.Error("cleanup deleted an active party")
+	}
+}
+
+func TestStatusShowsSessions(t *testing.T) {
+	e := newTestEnv(t)
+	e.Settings.Http.Port = 8000
+	party := e.party("Anna")
+	e.login(party.Key, "Anna")
+	out, err := e.run("status")
+	if err != nil || !strings.Contains(out, "1 active") {
+		t.Errorf("status: %q, %v", out, err)
+	}
+}

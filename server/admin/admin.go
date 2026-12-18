@@ -39,7 +39,7 @@ type Env struct {
 }
 
 var commands map[string]command
-var order = []string{"status", "stats", "party:list", "party:show", "party:delete", "user:password", "cleanup", "db:backup"}
+var order = []string{"status", "stats", "party:list", "party:show", "party:delete", "user:password", "user:logout", "session:list", "session:clear", "cleanup", "db:backup"}
 
 func init() {
 	commands = map[string]command{
@@ -49,7 +49,10 @@ func init() {
 		"party:show":    {"party:show <key>", "members of a party (names and roles only)", partyShow},
 		"party:delete":  {"party:delete <key> --yes", "delete a party and all its users", partyDelete},
 		"user:password": {"user:password <key> <name>", "set a member's password, read from the terminal or stdin", userPassword},
-		"cleanup":       {"cleanup [--dry-run]", "delete expired parties now instead of waiting for the server", cleanup},
+		"user:logout":   {"user:logout <key> <name>", "end all sessions of a member", userLogout},
+		"session:list":  {"session:list [key]", "members with active sessions, of all parties or one", sessionList},
+		"session:clear": {"session:clear --yes", "end all sessions, everybody has to log in again", sessionClear},
+		"cleanup":       {"cleanup [--dry-run]", "delete expired parties and sessions now instead of waiting for the server", cleanup},
 		"db:backup":     {"db:backup [file]", "consistent copy of the database, safe while the server runs (default db/backup-<time>.db)", dbBackup},
 	}
 }
@@ -211,6 +214,7 @@ func status(env *Env, _ []string) error {
 	fmt.Fprintf(w, "parties\t%d (created %d, joining %d, played %d, expired %d)\n",
 		len(parties), byState[store.Created], byState[store.Joining], byState[store.Played], expired)
 	fmt.Fprintf(w, "users\t%d\n", users)
+	fmt.Fprintf(w, "sessions\t%d active\n", env.activeSessions(`1`))
 
 	var games, registered sql.NullInt64
 	env.Db.QueryRow(`SELECT SUM(games_played), SUM(user_registered) FROM stats`).Scan(&games, &registered)
@@ -333,7 +337,7 @@ func userPassword(env *Env, args []string) error {
 	if err := store.UpdatePassword(env.Db, user.Id, hash); err != nil {
 		return err
 	}
-	fmt.Fprintf(env.Out, "password of %s in party %s changed\n", user.Name, args[0])
+	fmt.Fprintf(env.Out, "password of %s in party %s changed, all their sessions ended\n", user.Name, args[0])
 	return nil
 }
 
@@ -407,19 +411,33 @@ func cleanup(env *Env, args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(expired) == 0 {
+	now := time.Now().Unix()
+	var sessions int
+	env.Db.QueryRow(`SELECT COUNT(*) FROM sessions WHERE expires <= ?`, now).Scan(&sessions)
+	if len(expired) == 0 && sessions == 0 {
 		fmt.Fprintln(env.Out, "nothing expired")
 		return nil
 	}
+
+	verb := "deleted"
+	if dry {
+		verb = "would delete"
+	}
 	for _, p := range expired {
-		if dry {
-			fmt.Fprintf(env.Out, "would delete %s (%s, %s old)\n", p.Key, stateName(p.State), age(p.Created))
-			continue
+		if !dry {
+			if err := deleteParty(env, p); err != nil {
+				return err
+			}
 		}
-		if err := deleteParty(env, p); err != nil {
-			return err
+		fmt.Fprintf(env.Out, "%s %s (%s, %s old)\n", verb, p.Key, stateName(p.State), age(p.Created))
+	}
+	if sessions > 0 {
+		if !dry {
+			if _, err := store.DeleteExpiredSessions(env.Db, now); err != nil {
+				return err
+			}
 		}
-		fmt.Fprintf(env.Out, "deleted %s (%s, %s old)\n", p.Key, stateName(p.State), age(p.Created))
+		fmt.Fprintf(env.Out, "%s %d expired sessions\n", verb, sessions)
 	}
 	return nil
 }
@@ -441,5 +459,105 @@ func dbBackup(env *Env, args []string) error {
 		return err
 	}
 	fmt.Fprintf(env.Out, "backup written to %s\n", file)
+	return nil
+}
+
+// ----------------------------------
+// sessions
+
+// activeSessions counts the sessions that match a condition on sessions s.
+func (env *Env) activeSessions(where string, args ...any) int {
+	var n int
+	args = append([]any{time.Now().Unix()}, args...)
+	env.Db.QueryRow(`SELECT COUNT(*) FROM sessions s WHERE s.expires > ? AND `+where, args...).Scan(&n)
+	return n
+}
+
+// lastSeen is accurate to a day: visits extend a session at most once a day.
+func lastSeen(expires int64) string {
+	seen := time.Unix(expires, 0).Add(-components.SessionTimeout)
+	days := int(time.Since(seen).Hours() / 24)
+	if days < 1 {
+		return "today"
+	}
+	return fmt.Sprintf("%dd ago", days)
+}
+
+func userLogout(env *Env, args []string) error {
+	if len(args) != 2 {
+		return errors.New("usage: user:logout <key> <name>")
+	}
+	user, err := store.FindUserByNameAndRoomKey(env.Db, args[1], args[0])
+	if err != nil {
+		return fmt.Errorf("no member %q in party %q", args[1], args[0])
+	}
+	n := env.activeSessions(`s.user_id = ?`, user.Id)
+	if err := store.DeleteSessionsOfUser(env.Db, user.Id); err != nil {
+		return err
+	}
+	fmt.Fprintf(env.Out, "ended %d sessions of %s in party %s\n", n, user.Name, args[0])
+	return nil
+}
+
+func sessionList(env *Env, args []string) error {
+	if len(args) > 1 {
+		return errors.New("usage: session:list [key]")
+	}
+	query := `
+		SELECT p.key, u.name, COUNT(*), MAX(s.expires)
+		FROM sessions s
+		JOIN users u ON u.id = s.user_id
+		JOIN parties p ON p.id = u.party_id
+		WHERE s.expires > ?`
+	params := []any{time.Now().Unix()}
+	if len(args) == 1 {
+		if _, err := store.FindPartyByKey(args[0], env.Db); err != nil {
+			return fmt.Errorf("party %q not found", args[0])
+		}
+		query += ` AND p.key = ?`
+		params = append(params, args[0])
+	}
+	query += ` GROUP BY u.id ORDER BY p.created, u.name`
+
+	rows, err := env.Db.Query(query, params...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	w := tabwriter.NewWriter(env.Out, 0, 0, 2, ' ', 0)
+	found := false
+	for rows.Next() {
+		var key, name string
+		var count int
+		var expires int64
+		if err := rows.Scan(&key, &name, &count, &expires); err != nil {
+			return err
+		}
+		if !found {
+			fmt.Fprintln(w, "PARTY\tNAME\tSESSIONS\tLAST SEEN")
+			found = true
+		}
+		fmt.Fprintf(w, "%s\t%s\t%d\t%s\n", key, name, count, lastSeen(expires))
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if !found {
+		fmt.Fprintln(env.Out, "no active sessions")
+		return nil
+	}
+	return w.Flush()
+}
+
+func sessionClear(env *Env, args []string) error {
+	n := env.activeSessions(`1`)
+	if len(args) != 1 || args[0] != "--yes" {
+		return fmt.Errorf("this ends %d sessions, repeat with --yes", n)
+	}
+	if _, err := env.Db.Exec(`DELETE FROM sessions`); err != nil {
+		return err
+	}
+	fmt.Fprintf(env.Out, "ended %d sessions\n", n)
 	return nil
 }

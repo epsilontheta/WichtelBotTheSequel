@@ -69,8 +69,11 @@ stats [days]                 games played and users registered per day
 party:list                   all parties with state, size and expiry
 party:show <key>             members of a party (names and roles only)
 party:delete <key> --yes     delete a party and all its users
-user:password <key> <name>   set a member's password (asks, or reads stdin)
-cleanup [--dry-run]          delete expired parties now
+user:password <key> <name>   set a member's password (asks, or reads stdin), logs them out
+user:logout <key> <name>     end all sessions of a member
+session:list [key]           members with active sessions
+session:clear --yes          end all sessions
+cleanup [--dry-run]          delete expired parties and sessions now
 db:backup [file]             consistent copy of the database, safe while running
 ```
 
